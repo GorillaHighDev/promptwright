@@ -88,3 +88,22 @@ test('every profile has a short menu name, and its hidden ids belong to it', () 
   }
   assert.deepEqual(wrong, []);
 });
+
+test('a retry shows the writer the previous settings so it keeps them', async () => {
+  const { translationUser } = await import('../src/prompts.js');
+  const text = translationUser('a sign on a door', {
+    target: { name: 'x' },
+    previous: { prompt: 'old prompt', params: { aspect_ratio: '4:5' } },
+    issues: ['sign is off-centre'],
+  });
+  assert.match(text, /Previous settings: \{"aspect_ratio":"4:5"\}/);
+});
+
+test('HTTP errors read as advice, not raw JSON', async () => {
+  const { httpError } = await import('../src/http-error.js');
+  const body = JSON.stringify({ error: { code: 402, message: 'Your prepayment credits are depleted.', status: 'RESOURCE_EXHAUSTED' } });
+  const err = httpError('https://generativelanguage.googleapis.com/v1beta/interactions', 402, body);
+  assert.equal(err.status, 402);
+  assert.equal(err.message, 'Google Gemini (402): the account is out of credits or needs billing set up. Your prepayment credits are depleted.');
+  assert.match(httpError('https://api.openai.com/v1/x', 401, '{"error":{"message":"bad key"}}').message, /^OpenAI \(401\): the key was refused/);
+});

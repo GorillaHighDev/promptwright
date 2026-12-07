@@ -1,6 +1,7 @@
 // Non-Anthropic translation models, called over their HTTP APIs: OpenAI,
 // Google Gemini and a local Ollama. Each returns parsed JSON for a schema.
 import { getKey, setting } from '../config.js';
+import { httpError } from '../http-error.js';
 
 export function parseJsonLoose(text) {
   try {
@@ -20,7 +21,7 @@ async function post(url, body, headers = {}) {
     body: JSON.stringify(body),
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(`${new URL(url).host} returned ${res.status}: ${text.slice(0, 300)}`);
+  if (!res.ok) throw httpError(url, res.status, text);
   return JSON.parse(text);
 }
 

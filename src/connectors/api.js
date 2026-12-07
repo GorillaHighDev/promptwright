@@ -3,6 +3,7 @@ import { getKey, setting } from '../config.js';
 import { catalogIds } from '../profiles.js';
 import { collectMedia } from '../media.js';
 import { flattenSchema } from '../params.js';
+import { httpError } from '../http-error.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -21,10 +22,7 @@ async function http(url, { method = 'GET', headers = {}, body, signal } = {}) {
     /* not JSON */
   }
   if (!res.ok) {
-    const detail = json?.detail ? JSON.stringify(json.detail) : json?.error?.message || json?.error || text;
-    const err = new Error(`${new URL(url).host} returned ${res.status}: ${String(detail).slice(0, 400)}`);
-    err.status = res.status;
-    throw err;
+    throw httpError(url, res.status, text);
   }
   return json;
 }

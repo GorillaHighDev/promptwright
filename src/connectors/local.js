@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { HOME, setting } from '../config.js';
 import { dimsFor } from '../params.js';
+import { httpError } from '../http-error.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -17,7 +18,7 @@ async function getJson(url, ms = 1500) {
 async function postJson(url, body, signal) {
   const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
   const text = await res.text();
-  if (!res.ok) throw new Error(`${new URL(url).host} returned ${res.status}: ${text.slice(0, 400)}`);
+  if (!res.ok) throw httpError(url, res.status, text);
   return text ? JSON.parse(text) : null;
 }
 

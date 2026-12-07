@@ -192,7 +192,9 @@ button:disabled { opacity: .55; cursor: progress; }
 @media (prefers-reduced-motion: reduce) { .log li.active::before { animation: none; } }
 
 /* One bar per attempt on a 0-10 scale, with a tick at the pass score. */
-.track { display: flex; align-items: flex-end; gap: 4px; height: 32px; position: relative; padding-left: 2px; }
+.log .panel-title { flex: 1 1 auto; min-width: 0; }
+/* margin-left leaves room for the "pass 8" label that hangs off the track's left edge */
+.track { display: flex; align-items: flex-end; gap: 4px; height: 32px; position: relative; padding-left: 2px; flex: none; margin-left: 44px; }
 .track .bar { width: 14px; background: var(--chart-1); border-radius: 2px 2px 0 0; position: relative; }
 .track .bar.miss { background: color-mix(in srgb, var(--chart-1) 45%, var(--surface)); }
 .track .pass { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--muted); }

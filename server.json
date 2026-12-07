@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.GorillaHighDev/promptwright",
+  "title": "promptwright",
+  "description": "Writes the right prompt for each image or video generator, generates it, checks the result and retries.",
+  "repository": {
+    "url": "https://github.com/GorillaHighDev/promptwright",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "promptwright",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "packageArguments": [{ "type": "positional", "value": "mcp" }],
+      "environmentVariables": [
+        { "name": "GEMINI_API_KEY", "description": "Google Gemini key: writes prompts and generates images and video", "isRequired": false, "isSecret": true, "format": "string" },
+        { "name": "FAL_KEY", "description": "fal.ai key", "isRequired": false, "isSecret": true, "format": "string" },
+        { "name": "REPLICATE_API_TOKEN", "description": "Replicate token", "isRequired": false, "isSecret": true, "format": "string" },
+        { "name": "OPENAI_API_KEY", "description": "OpenAI key", "isRequired": false, "isSecret": true, "format": "string" },
+        { "name": "ANTHROPIC_API_KEY", "description": "Anthropic key for writing and checking prompts outside an agent", "isRequired": false, "isSecret": true, "format": "string" }
+      ]
+    }
+  ]
+}

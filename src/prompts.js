@@ -43,6 +43,9 @@ export function translationUser(request, { target, previous, issues, fix, kind }
   if (previous) {
     lines.push('', 'A previous attempt did not fully match the request.', `Previous prompt: ${previous.prompt}`);
     if (previous.negative_prompt) lines.push(`Previous negative prompt: ${previous.negative_prompt}`);
+    if (previous.params && Object.keys(previous.params).length) {
+      lines.push(`Previous settings: ${JSON.stringify(previous.params)}. Keep them unless one of the problems below is caused by a setting.`);
+    }
     if (issues?.length) lines.push(`What was wrong: ${issues.join('; ')}`);
     if (fix) lines.push(`Suggested fix: ${fix}`);
     lines.push('Write an improved prompt that fixes these problems without losing what already worked.');
