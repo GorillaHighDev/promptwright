@@ -1,0 +1,128 @@
+id: seedance
+name: Seedance 2.5 (and 2.5 Flash)
+short: "Seedance"
+vendor: ByteDance
+kind: video
+modes: [text-to-video, image-to-video, video-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://higgsfield.ai/enterprise-help-center/platform/seedance-prompt-guides
+  - https://bytedance.larkoffice.com/docx/A88jd0B47oAd8zxWp5ycZFMfnxh
+  - https://fal.ai/learn/devs/how-to-use-seedance-2-5
+  - https://fal.ai/models/bytedance/seedance-2.5/us/text-to-video
+  - https://fal.ai/models/bytedance/seedance-2.5/us/image-to-video
+  - https://fal.ai/models/bytedance/seedance-2.5/flash/text-to-video
+  - https://docs.dev.runwayml.com/guides/models/
+
+notes: >
+  Seedance 2.5 on the Runway API from 2026-08-07, 2.5 Flash from 2026-11-16. The prompt rules
+  come from ByteDance's official guide (a Lark doc, read via Higgsfield's verbatim copy and
+  fal's guide). Seedance 2.0 ids are not included; check the 2.5 rules hold before adding them.
+match:
+  - "bytedance/seedance-2.5*"    # fal: bytedance/seedance-2.5/us/..., bytedance/seedance-2.5/flash/...; Pika API same prefix
+  - "seedance2_5*"               # Runway API: seedance2_5, seedance2_5_flash
+
+catalog:
+  # no Seedance 2.5 on Replicate at last check (only 2.0)
+  fal:
+    - bytedance/seedance-2.5/us/text-to-video
+    - bytedance/seedance-2.5/us/image-to-video
+    - bytedance/seedance-2.5/flash/text-to-video
+    - bytedance/seedance-2.5/flash/image-to-video
+
+prompt:
+  style: natural
+  order:
+    - subject
+    - action
+    - scene
+    - style
+    - camera
+    - audio
+  template: >
+    {Subject} performs {primary action or event} in {scene and environment}. The visuals feature
+    {visual style}. Use {shot size, camera angle, camera movement, or cuts}. Audio includes
+    {dialogue, ambience, sound effects, or music}.
+  negative: inline               # no field; "Do not use...", "Do not change...", "Keep ... unchanged."
+  weights: none
+  text_in_image: >
+    Subtitles go in 【】 brackets. Signs, subtitles and specifications may not render exactly;
+    plan to fix critical text in post.
+  tips:
+    - "Core formula: Subject + Action or Event + Scene and Environment (optional) + Visual Style (optional), then camera and audio (optional). Skip parts you don't need."
+    - "Bracket syntax by sound type: music in (), sound effects in <>, dialogue in {}, subtitles in 【】."
+    - "Dialogue formula: language + regional variety or accent + delivery style + speaker + {line}, e.g. The girl says softly in Japanese: {...}. Write the line in its native script."
+    - "Multi-shot: numbered shots (\"Shot 1:\", \"Shot 2:\"), inline cuts (\"then cut to\"), stages ([Stage 1] with primary event and end state), or time ranges (\"0-5 seconds:\")."
+    - Keep time ranges consecutive and non-overlapping, one primary change per stage.
+    - Pair uncommon camera terms with a visible change, target subject and direction or speed.
+    - "Refer to inputs as @Image 1, @Video 1, @Audio 1 and give each an explicit role (\"defines the appearance\", \"Do not use the background\")."
+    - "To edit: \"Edit @Video 1. Only from 4-7 seconds, change ...\""
+    - Close long multi-shot prompts with what must stay consistent across shots (angle, environment, atmosphere, recurring elements).
+    - Duration and other settings go in the API, not the prompt.
+  avoid:
+    - Several actions crammed into one second.
+    - Abstract emotion words; describe visible performance.
+    - Repeating motion that a reference video already supplies.
+    - Collage reference sheets; separate view images are more stable.
+    - Mismatched first/last frame aspect ratios (the last frame gets stretched).
+  vocabulary:
+    camera: [push in, pull out, pan, lateral move, follow shot, orbit, dive, dolly out, tilt up, handheld shake, one-take shot, dolly zoom, aerial view, FPV, bullet time, handheld camera, bounce speed ramp, rack focus, whip-pan]
+    framing: [extreme wide shot, wide shot, medium shot, close-up, extreme close-up, low angle, overhead view, first-person view]
+    audio: ["(music)", "<sound effect>", "{dialogue}", "【subtitle】"]
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio, values: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], default: auto }  # image-to-video: always auto
+  duration: { how: param, name: duration, default: auto }   # "4".."30" or "auto" (model picks from prompt)
+  resolution: { how: param, name: resolution, values: ["480p", "720p", "1080p", "4k"], default: "720p" }  # Flash: 480p, 720p
+  audio: { how: param, name: generate_audio, default: true }
+  start_frame: { how: param, name: image_url }
+  end_frame: { how: param, name: end_image_url }
+  draft: { how: param, name: draft, default: false }        # 480p preview, finish later at 1080p/4k
+  return_last_frame: { how: param, name: return_last_frame } # useful for chaining clips
+  negative_prompt: { how: unsupported }
+
+video:
+  durations: [4, 5, 8, 10, 15, 20, 30]   # any whole second 4-30, or auto
+  audio: prompted
+  camera_control: prompt
+  structure: >
+    Built for multi-shot clips up to 30 s. Use "Shot N:" storyboards, [Stage N] blocks or
+    consecutive time ranges, one primary change per stage. Timestamps allocate time but are not
+    frame-accurate. A single short clip needs only the basic template.
+  references: >
+    Up to 50 references: 30 images (each up to 4K), 10 videos and 10 audio clips (each group
+    at most 30 s combined), cited as @Image 1 / @Video 1 / @Audio 1 with roles. First-frame and
+    first+last-frame tasks lock aspect ratio to the first image; editing locks ratio and
+    duration to the input video. Multi-reference generation does not guarantee every reference
+    appears together.
+
+strengths:
+  - Up to 30 s multi-shot with native audio and lip-synced speech
+  - Explicit bracket syntax separating dialogue, SFX, music and subtitles
+  - Large reference budget (images, video, audio) for consistency and editing
+  - Up to 4K output and draft-then-finish workflow
+weaknesses:
+  - Timing is approximate; edits can shift duration by about 0.3 s
+  - Subtitles, signs and fine specifications may be inaccurate
+  - Stability drops as reference count grows
+  - Backward extensions can introduce later elements too early
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A ginger tabby cat sits on a wooden windowsill, tail flicking, then turns to watch the
+      sun sink behind old rooftops. The visuals feature warm golden-hour backlight, soft dust
+      in the air and a cinematic, shallow-focus look. Use a medium shot that slowly pushes in
+      to a close-up of the cat's face. Audio includes <soft purring> and <distant swallows>,
+      with (gentle acoustic guitar playing quietly).
+    params: { duration: "8", aspect_ratio: "16:9", resolution: "1080p" }
+  - simple: a potter shows off her new cup
+    prompt: >
+      Shot 1: a wide shot establishes a quiet pottery studio with a ceramic artist seated at
+      the wheel, morning light through dusty windows. Shot 2: medium shot of her hands shaping
+      a cup, then slowly push in toward the clay's surface texture. Shot 3: close-up as she
+      lifts the finished cup and smiles; she says warmly in English: {Not bad for a Monday.}
+      Audio includes <the wheel humming> and (soft rhythmic piano music). Keep the studio,
+      lighting and her clothing consistent across shots.
+    params: { duration: "12", resolution: "1080p" }

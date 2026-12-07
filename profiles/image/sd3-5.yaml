@@ -1,0 +1,93 @@
+id: sd3-5
+name: Stable Diffusion 3.5 (Large, Large Turbo, Medium)
+short: "Stable Diffusion 3.5"
+vendor: Stability AI
+kind: image
+modes: [text-to-image, image-to-image]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://huggingface.co/stabilityai/stable-diffusion-3.5-large
+  - https://wiki.monai.art/en/tutorials/prompting_SD3-5
+  - https://wiki.monai.art/en/models/SD3_5_Large_and_Medium
+  - https://fal.ai/models/fal-ai/stable-diffusion-v35-large
+  - https://replicate.com/stability-ai/stable-diffusion-3.5-large
+
+# MMDiT with two CLIP encoders plus T5. Reads full sentences (unlike SDXL fine-tunes) but
+# still takes a negative prompt. Stability's own SD3.5 prompt guide returned 404 when checked; the
+# prompting advice here comes from community testing (MonaiArt wiki) and the model card.
+match:
+  - "fal-ai/stable-diffusion-v35*"
+  - "stability-ai/stable-diffusion-3.5*"
+  - "stability:sd3.5*"
+  - "comfyui:sd3.5*"
+  - "comfyui:sd3_5*"
+
+catalog:
+  fal:
+    - fal-ai/stable-diffusion-v35-large
+  replicate:
+    - stability-ai/stable-diffusion-3.5-large
+    - stability-ai/stable-diffusion-3.5-large-turbo
+    - stability-ai/stable-diffusion-3.5-medium
+
+prompt:
+  style: natural
+  order:
+    - style
+    - subject
+    - setting
+    - background
+    - lighting
+    - composition
+  template: >
+    {style/medium} of {subject} {action}, {setting}, {background}. {lighting}. {composition}.
+  negative: param
+  weights: none            # (term:1.2) is ignored by SD 3.5
+  text_in_image: >
+    Can render short text: write it in quotes with what it is printed on ('a capybara holding
+    a sign that reads "Hello World"'). Spelling is not always right and varies by seed; removing
+    unrelated style words can improve it.
+  tips:
+    - Full sentences and comma-separated phrases both work; sentences help when elements must relate ("a red cup to the left of a blue plate").
+    - Words at the start and end of the prompt carry more weight than the middle; put the style first if it is not taking effect.
+    - Describe the scene in a logical order (subject, setting, background, style) and place elements relative to each other.
+    - Prune - if a term has no visible effect, delete it or move it to the start or end; extra terms can cause odd faces or misspelt text.
+    - Keep the negative prompt short (a few words like "deformed, ugly, photography"); long SDXL-style negative lists made results worse in testing.
+    - Describe an artist's look in words instead of naming the artist; names behave differently than on SDXL.
+    - "Large - guidance about 3.5-5 (4.4 a good start), 20-28 steps; 15 steps malforms hands, more than 25 adds little."
+  avoid:
+    - Weight syntax like (word:1.3); it is ignored.
+    - Pasting long SDXL negative-prompt boilerplate.
+    - Very high guidance; it adds detail but breaks coherence unpredictably.
+
+params:
+  size: { how: param, name: image_size, default: landscape_4_3 }   # ~1MP, e.g. 1024x1024, 896x1152
+  negative_prompt: { how: param, name: negative_prompt, default: "" }
+  steps: { how: param, name: num_inference_steps, default: 28 }
+  guidance: { how: param, name: guidance_scale, default: 3.5 }
+  seed: { how: param, name: seed }
+  loras: { how: param, name: loras }
+  num_images: { how: param, name: num_images, default: 1 }
+  output_format: { how: param, name: output_format, default: jpeg, values: ["jpeg", "png"] }
+
+strengths:
+  - Handles complex, multi-element prompts (CLIP plus T5 text encoders)
+  - Open weights (Large, Medium) with LoRA and ControlNet support
+  - Short text in images
+weaknesses:
+  - Text spelling unreliable and seed-dependent
+  - Hands malformed at low step counts
+  - Sensitive to small negative-prompt changes
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      Warm film photograph of a ginger tabby cat sitting on a wooden windowsill, looking out
+      at a city skyline at sunset. Golden light comes through the glass behind the cat and
+      outlines its fur; the room in front is in soft shadow. Close-up, shallow depth of field.
+    params: { image_size: landscape_4_3, guidance_scale: 4.4, num_inference_steps: 25, negative_prompt: "blurry, deformed" }
+  - simple: a rose sketch
+    prompt: >
+      Pencil sketch of a red rose with a long stem and leaves, on white paper.
+    params: { image_size: square_hd, guidance_scale: 4.2, num_inference_steps: 25, negative_prompt: "deformed, ugly, photography" }

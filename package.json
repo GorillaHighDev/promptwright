@@ -1,0 +1,63 @@
+{
+  "name": "promptwright",
+  "version": "0.1.0",
+  "description": "Turns a simple request into the right prompt for any image or video generator, adapting to each model's own prompt structure. Works inside any agent (MCP + Agent Skill), from the command line, or in a local web UI.",
+  "author": "GorillaHighDev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GorillaHighDev/promptwright.git"
+  },
+  "homepage": "https://github.com/GorillaHighDev/promptwright#readme",
+  "bugs": {
+    "url": "https://github.com/GorillaHighDev/promptwright/issues"
+  },
+  "type": "module",
+  "bin": {
+    "promptwright": "bin/promptwright.js"
+  },
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "profiles",
+    "ui",
+    "skill",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "demo": "node test/demo-ui.js",
+    "ui": "node bin/promptwright.js ui",
+    "mcp": "node bin/promptwright.js mcp"
+  },
+  "keywords": [
+    "prompt",
+    "image generation",
+    "video generation",
+    "mcp",
+    "agent skill",
+    "flux",
+    "kling",
+    "veo",
+    "comfyui",
+    "fal",
+    "replicate",
+    "gemini",
+    "nano banana",
+    "prompt engineering"
+  ],
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  }
+}

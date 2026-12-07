@@ -1,0 +1,139 @@
+id: gemini-image
+name: Gemini image models ("Nano Banana" 2.1, 2, 2 Lite, Pro, original)
+short: "Nano Banana"
+vendor: Google
+kind: image
+modes: [text-to-image, image-edit]
+verified: true
+last_checked: 2026-12-06
+sources:
+  - https://aistudio.google.com/docs/image-generation
+  - https://ai.google.dev/gemini-api/docs/models/gemini-nano-banana-2.1.md.txt
+  - https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/3-1-flash-image
+  - https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-pro-image
+  - https://fal.ai/models/fal-ai/gemini-3.1-flash-image-preview/edit
+  - https://fal.ai/models/fal-ai/gemini-3-pro-image-preview
+  - https://replicate.com/google
+
+# Model ids: gemini-nano-banana-2.1 (current default, Oct 2026), gemini-3.1-flash-image
+# (Nano Banana 2), gemini-3.1-flash-lite-image (2 Lite), gemini-3-pro-image (Pro; thinks
+# before drawing, best for dense text and brand work), gemini-2.5-flash-image (legacy).
+# A conversational multimodal LLM: it reads full sentences and follows edit instructions
+# across turns. Imagen (separate profile) is shut down in the Gemini API.
+match:
+  - "gemini-nano-banana-*"
+  - "nano-banana-*"
+  - "gemini-*-image*"
+  - "fal-ai/gemini-*-image*"
+  - "fal-ai/nano-banana*"
+  - "google/nano-banana*"
+  - "google/gemini-*-image*"
+  - "vertex:gemini-*-image*"
+
+catalog:
+  gemini:
+    - gemini-nano-banana-2.1
+    - gemini-3.1-flash-image
+    - gemini-3.1-flash-lite-image
+    - gemini-3-pro-image
+    - gemini-2.5-flash-image
+  fal:
+    - fal-ai/gemini-3.1-flash-image-preview
+    - fal-ai/gemini-3.1-flash-image-preview/edit
+    - fal-ai/gemini-3-pro-image-preview
+    - fal-ai/gemini-3-pro-image-preview/edit
+  replicate:
+    - google/nano-banana-2.1
+    - google/nano-banana-2
+    - google/nano-banana-pro
+    - google/nano-banana-2-lite
+hide:                     # previews and aliases of released models, as listed by the Gemini API
+  - gemini-3-pro-image-preview
+  - gemini-3.1-flash-image-preview
+  - nano-banana-pro-preview
+
+prompt:
+  style: natural
+  order:
+    - purpose
+    - shot
+    - subject
+    - setting
+    - lighting
+    - camera
+    - text
+  template: >
+    A photorealistic {shot type} of {subject}, {action or expression}, set in {environment}.
+    The scene is lit by {lighting}, creating a {mood} atmosphere. Captured with {camera/lens},
+    emphasizing {key textures and details}. {aspect/framing}.
+  negative: inline        # semantic: describe the wanted absence ("an empty, deserted street")
+  weights: none
+  text_in_image: >
+    Good, best on Pro. Give the exact text in quotes, a descriptive font style (not a font
+    file name) and the overall design: 'Create a logo for "The Daily Grind" coffee shop, clean
+    bold sans-serif, black and white'. For long copy, have the model write the text first in
+    the conversation, then ask for the image containing it.
+  tips:
+    - Describe the scene in sentences; a narrative paragraph beats a list of keywords.
+    - Be specific - "ornate elven plate armor etched with silver leaf patterns" instead of "fantasy armor".
+    - State purpose and context ("a logo for a high-end, minimalist skincare brand").
+    - Use camera language for composition (wide-angle shot, macro shot, low-angle perspective, 85mm portrait lens).
+    - "Edit conversationally: \"Using the provided image, change only the blue sofa to a brown leather chesterfield; keep everything else exactly the same.\""
+    - For identity, logos or products, describe the critical details and say they must stay unchanged.
+    - Multi-image composition - say which element comes from which image ("Put the dress from the first image on the woman in the second image; keep her face and pose").
+    - Reference limits - 2.1 and 2 hold up to 4 characters and 10 objects; Pro up to 5 characters, 6 objects, 3 style refs; 14 images total; 2.5 Flash works best with 3.
+    - Build complex scenes in steps over several turns (background, then foreground, then the focal object).
+    - Turn on Google Search grounding for current events, weather, scores or real products (not on 2 Lite).
+    - For text-overlay backgrounds, ask for a single subject off-center with large empty negative space.
+    - "Comics/storyboards: \"Make a 3 panel comic in a [style]\"; Pro and 3.1 Flash handle text and continuity best."
+  avoid:
+    - Keyword soup and SD-style tags; it is an LLM reading prose.
+    - Bare "no X" lists; describe the positive state instead ("an empty, deserted street with no signs of traffic").
+    - Expecting an exact image count from the prompt; it may return a different number.
+    - Multi-reference or multi-turn work on 2 Lite (not optimized for it).
+    - Asking Search grounding for real people's photos on 2.1/2 (not supported).
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio, default: auto, values: ["auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16", "4:1", "1:4", "8:1", "1:8"] }
+    # 4:1, 1:4, 8:1, 1:8 only on 2.1 and 3.1 Flash
+  resolution: { how: param, name: resolution, default: 1K, values: ["0.5K", "1K", "2K", "4K"] }   # Google API: image_size, uppercase K; 0.5K on 3.1 Flash only
+  thinking: { how: param, name: thinking_level }   # 2.1 minimal|medium|high (default medium); 3.1 Flash minimal|high (default minimal); always on for Gemini 3 models
+  reference_images: { how: param, name: image_urls }
+  web_search: { how: param, name: enable_web_search, default: false }
+  image_search: { how: param, name: enable_image_search, default: false }   # 2.1 and 3.1 Flash only
+  seed: { how: param, name: seed }
+  num_images: { how: param, name: num_images, default: 1 }
+  output_format: { how: param, name: output_format, default: png, values: ["jpeg", "png", "webp"] }
+
+strengths:
+  - Conversational multi-turn editing with consistent characters
+  - Many reference images (up to 14) for products, people and styles
+  - Search-grounded images of current information
+  - Text rendering (Pro best), extreme aspect ratios on 2.1/2
+weaknesses:
+  - All outputs carry a SynthID watermark
+  - Image count requested in the prompt is not reliable
+  - Thinking tokens are billed and cannot be turned off on Gemini 3 models
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A photorealistic medium shot of a ginger tabby cat sitting on a wooden windowsill, gazing
+      out at a city skyline at sunset. Warm golden-hour light streams through the glass and
+      rims its fur, while the apartment behind falls into soft shadow, creating a calm, cozy
+      atmosphere. Captured with an 85mm lens at shallow depth of field, emphasizing the fur
+      texture and the reflections on the window.
+    params: { aspect_ratio: "4:3", resolution: "2K" }
+  - simple: logo for my bakery called Rise
+    prompt: >
+      Create a modern, minimalist logo for an artisan bakery called "RISE". The word "RISE" in
+      a clean, bold, rounded sans-serif, with a simple line drawing of a wheat stalk rising
+      from the letter I. Warm brown on a cream background, flat design, centered with generous
+      empty space around it.
+    params: { aspect_ratio: "1:1" }
+  - simple: put a knitted hat on my cat (edit)
+    prompt: >
+      Using the provided image of my cat, add a small red knitted wool hat on its head. Match
+      the original lighting and perspective, and keep the cat's face, fur and the background
+      exactly the same.
+    params: {}

@@ -1,0 +1,134 @@
+id: ltx-video
+name: LTX-2.5
+short: "LTX"
+vendor: Lightricks
+kind: video
+modes: [text-to-video, image-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://docs.ltx.io/open-source-model/usage-guides/prompting-guide
+  - https://huggingface.co/Lightricks/LTX-2.5
+  - https://fal.ai/models/lightricks/ltx-2.5/text-to-video/pro
+  - https://fal.ai/models/lightricks/ltx-2.5/text-to-video/fast
+  - https://fal.ai/models/lightricks/ltx-2.5/image-to-video/pro
+
+notes: >
+  Open-weights audio+video model (about 22B DiT, Gemma-based text encoder), LTX-2.x Community
+  License: free for organisations under $10M annual revenue. Generates synchronized audio in
+  the same pass and supports native multi-shot. Lightricks says LTX-2, 2.3 and 2.5 prompt
+  differently; older LTX ids (fal-ai/ltx-2.3*, fal-ai/ltx-video*, lightricks/ltx-video) are
+  not covered here.
+match:
+  - "lightricks/ltx-2.5/*"       # fal: text-to-video/pro, text-to-video/fast, image-to-video/pro ...
+  - "Lightricks/LTX-2.5*"        # Hugging Face weights (local)
+  - "comfyui:ltx-2.5*"           # checkpoint file naming not verified
+
+catalog:
+  # Replicate only lists the older lightricks/ltx-video
+  fal:
+    - lightricks/ltx-2.5/text-to-video/pro
+    - lightricks/ltx-2.5/text-to-video/fast
+    - lightricks/ltx-2.5/image-to-video/pro
+    - lightricks/ltx-2.5/image-to-video/fast
+
+prompt:
+  style: natural
+  max_length: 5000               # fal schema limit
+  order:
+    - shot
+    - scene
+    - action
+    - characters
+    - camera
+    - audio
+  template: >
+    {shot type in genre-appropriate terms}. {lighting, palette, textures, atmosphere}.
+    {character: age, hair, clothing, features} {sequence of action verbs}. The camera {move
+    relative to the subject}, ending on {what is in frame after the move}. {ambience, music,
+    speech in quotes}.
+  negative: unsupported          # Lightricks' guide documents no negative prompt; fal's LTX-2.5 endpoints have no field
+  weights: none
+  text_in_image: >
+    Unreliable. Keep any text short and prominent, check it across frames, and add critical
+    text in post.
+  tips:
+    - Single shot - one flowing present-tense paragraph of about 4-8 sentences; close-ups need more detail than wide shots.
+    - "Elements in order: establish the shot, set the scene (light, color, texture), action as a sequence of verbs, characters (age, hair, clothing, features), camera move and what is seen after it, then audio."
+    - Show emotion through physical cues, not labels like "sad".
+    - Describe camera motion relative to the subject ("the camera follows her", "pushes in on his hands").
+    - Put spoken lines in quotation marks; specify language and accent; use delivery words (whisper, mutter, shout, scream).
+    - For dialogue-heavy or precisely timed scenes, a screenplay layout (scene header, character cue, quoted line) is accepted.
+    - "Multi-shot: write the scene as one chronological paragraph, name each transition (hard cut, match cut, dissolve), re-establish scale/angle/subjects/lighting after each cut, reuse names for recurring people, state audio continuity at each cut. 2-4 shots work best."
+    - With a first-frame image, keep a single continuous take unless you mean to cut away from it.
+    - The duration predictor times the action as written; write in pauses or set a duration.
+    - The optional prompt enhancer helps short or rough prompts locally (--enhance-prompt); don't use it for direct API requests.
+    - fal recommends fps 50 for fast subject motion (dance, sports, fights) on the Pro endpoints.
+  avoid:
+    - Pasting Kling or Seedance style prompts (tags, shot lists, numbered beats) without rewriting.
+    - Crowded frames and mixed light sources in one shot.
+    - Highly chaotic motion; it causes artifacts.
+    - Appearance-only descriptions with no actions.
+    - Relying on exact on-screen text.
+  vocabulary:
+    camera: [follows, tracks, pans, circles, tilts up, pushes in, pulls back, overhead, handheld, over-the-shoulder, wide establishing shot, static frame]
+    transitions: [hard cut, match cut, dissolve]
+    audio: [whisper, mutter, shout, scream, quoted dialogue]
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio, values: ["16:9", "9:16"], default: "16:9" }   # i2v adds "auto"
+  duration: { how: param, name: duration, default: auto }   # Pro: 6, 8, 10, auto; Fast: 6-20 (even) or auto
+  resolution: { how: param, name: resolution, values: ["720p", "1080p"], default: "1080p" }  # Fast also 1440p, 2160p (max 10 s)
+  fps: { how: param, name: fps, values: [24, 25, 50], default: 25 }   # Fast also 48; 48/50 fps caps at 10 s
+  audio: { how: param, name: generate_audio, default: true }
+  camera_motion: { how: param, name: camera_motion, values: ["dolly_in", "dolly_out", "dolly_left", "dolly_right", "jib_up", "jib_down", "static", "focus_shift"] }
+  start_frame: { how: param, name: image_url }
+  end_frame: { how: param, name: end_image_url }
+  negative_prompt: { how: unsupported }
+  # Local weights: frames must satisfy frames % 8 == 1 (e.g. 121), width/height divisible by 32;
+  # distilled DiT uses a fixed 8-step schedule at CFG 1.
+
+video:
+  durations: [6, 8, 10, 12, 14, 16, 18, 20]
+  fps: 25
+  audio: prompted
+  camera_control: both
+  structure: >
+    Single shot: one present-tense paragraph, actions as a verb sequence, camera move relative
+    to the subject. Multi-shot: still one chronological paragraph with named transitions and
+    re-established framing after each cut; no numbered shot lists.
+  references: >
+    Start image (first frame) and optional end image for a transition on fal's image-to-video
+    endpoints. Locally, IC-LoRAs add further conditioning. fal lists no reference-to-video
+    endpoint for LTX-2.5.
+
+strengths:
+  - Open weights with joint audio and video in one pass
+  - Native multi-shot with continuity of characters, voice and lighting
+  - High frame rates (up to 50 fps) for fast subject motion; up to 4K locally and on Fast
+  - Camera-motion parameter as well as prompt control
+weaknesses:
+  - On-screen text unreliable
+  - Chaotic motion and crowded frames produce artifacts
+  - Pro endpoint capped at 10 s and 1080p
+  - Prompt adherence depends heavily on prompting style
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A medium close-up frames a ginger tabby cat sitting on a weathered wooden windowsill in a
+      small attic room. Low sunset light pours through the glass, turning the dust in the air
+      gold and outlining the cat's fur in a warm rim of light. The cat flicks its tail, lifts
+      its chin to follow a swallow across the rooftops, then turns and slowly blinks toward
+      the lens. The camera pushes in gently until the cat's amber eyes fill the frame. Soft
+      purring, distant birdsong and the faint hum of evening traffic fill the room.
+    params: { duration: 8, aspect_ratio: "16:9", resolution: "1080p" }
+  - simple: a barista greets a regular
+    prompt: >
+      A wide shot opens on a small corner café at morning rush, warm tungsten light over
+      wooden counters and chalkboard menus. A young barista with a short black bob and a green
+      apron slides a cup across the counter. Hard cut to a medium close-up of the barista
+      from the customer's side; she grins and says in a bright American accent, "Oat flat
+      white, extra hot, like always." The espresso machine hisses and café chatter continues
+      across the cut.
+    params: { duration: 8, fps: 25 }

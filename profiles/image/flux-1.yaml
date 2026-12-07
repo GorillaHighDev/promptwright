@@ -1,0 +1,103 @@
+id: flux-1
+name: FLUX.1 [dev] / [schnell] / [pro] / 1.1 [pro]
+short: "FLUX.1"
+vendor: Black Forest Labs
+kind: image
+modes: [text-to-image]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://huggingface.co/docs/diffusers/main/en/api/pipelines/flux
+  - https://huggingface.co/black-forest-labs/FLUX.1-dev
+  - https://huggingface.co/black-forest-labs/FLUX.1-dev/discussions/43
+  - https://huggingface.co/black-forest-labs/FLUX.1-schnell
+  - https://artificial-intelligence-wiki.com/best-ai-tools/ai-image-and-video-generators/flux-photorealism-guide/
+  - https://docs.bfl.ml/flux_models/flux_1_1_pro.md
+  - https://fal.ai/models/fal-ai/flux/dev
+  - https://fal.ai/models/fal-ai/flux/schnell
+  - https://replicate.com/black-forest-labs
+
+# Text-to-image FLUX.1 checkpoints. Kontext (instruction editing) has its own profile.
+match:
+  - "fal-ai/flux/dev"
+  - "fal-ai/flux/schnell"
+  - "fal-ai/flux-pro*"
+  - "fal-ai/flux-lora"
+  - "black-forest-labs/flux-dev*"
+  - "black-forest-labs/flux-schnell*"
+  - "black-forest-labs/flux-pro"
+  - "black-forest-labs/flux-1.1-pro*"
+  - "black-forest-labs/flux-krea-dev"
+  - "comfyui:flux1-dev*"
+  - "comfyui:flux1-schnell*"
+  - "comfyui:flux_dev*"
+  - "comfyui:flux_schnell*"
+
+catalog:
+  fal:
+    - fal-ai/flux/dev
+    - fal-ai/flux/schnell
+  replicate:
+    - black-forest-labs/flux-dev
+    - black-forest-labs/flux-schnell
+    - black-forest-labs/flux-1.1-pro
+    - black-forest-labs/flux-1.1-pro-ultra
+
+prompt:
+  style: natural
+  max_length: 2000   # approx.; the T5 encoder reads 512 tokens on [dev] (must pass max_sequence_length=512 locally), 256 on [schnell]
+  order:
+    - subject
+    - action
+    - setting
+    - style
+    - lighting
+    - camera
+  template: >
+    {subject} {action} in {setting}. {style}. {lighting}. {camera/framing}.
+  negative: unsupported   # guidance-distilled; no negative_prompt input on hosted endpoints
+  weights: none
+  text_in_image: >
+    Workable for short text: put the words in double quotes and say where they appear. Keep it
+    to a few words.
+  tips:
+    - Write descriptive sentences, not tag lists; the prompt is read by a T5 encoder.
+    - Put the main subject first and keep each sentence about one element of the scene.
+    - "[schnell] reads only 256 tokens: keep its prompts to roughly 2-3 short sentences."
+    - "Run local [dev] with max_sequence_length=512 or long prompts get cut off."
+    - "[dev] is guidance-distilled: guidance_scale 3.5 is the default; community guides report 2.0-2.8 gives more natural, less plastic photoreal results (not official BFL guidance)."
+    - "[schnell] is timestep-distilled: 1-4 steps; diffusers runs it with guidance_scale 0."
+  avoid:
+    - Negative words in the prompt ("no text", "without people"); the model often draws the named thing. Describe what is there instead.
+    - "Overlong prompts on [schnell]; text after 256 tokens is dropped."
+    - Raising [dev] steps far above 28-50; it costs time with little gain.
+
+params:
+  size: { how: param, name: image_size, default: landscape_4_3, values: ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"] }
+  seed: { how: param, name: seed }
+  steps: { how: param, name: num_inference_steps, default: 28 }    # [schnell] default 4
+  guidance: { how: param, name: guidance_scale, default: 3.5 }
+  num_images: { how: param, name: num_images, default: 1 }
+  acceleration: { how: param, name: acceleration, default: none, values: ["none", "regular", "high"] }
+
+strengths:
+  - Open weights with a very large LoRA ecosystem ([dev], [schnell])
+  - "[schnell] is fast (4 steps) and Apache-2.0 licensed"
+  - Good prompt following for multi-element sentences
+weaknesses:
+  - No negative prompt
+  - "Plastic-looking skin in photoreal prompts at higher guidance on [dev] (community reports)"
+  - Text longer than a few words breaks down
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A ginger tabby cat sitting on a wooden windowsill, looking out at a city skyline at sunset.
+      Warm orange light comes through the glass and outlines its fur. Cozy apartment interior in
+      soft shadow. Photograph, 35mm, shallow depth of field.
+    params: { image_size: landscape_4_3, guidance_scale: 3.0 }
+  - simple: a neon sign that says open late (schnell)
+    prompt: >
+      A pink neon sign reading "OPEN LATE" glowing in the window of a small diner at night,
+      rain on the glass, reflections on the wet street.
+    params: { image_size: landscape_4_3, num_inference_steps: 4 }

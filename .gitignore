@@ -1,0 +1,6 @@
+node_modules/
+.promptwright/
+*.log
+.DS_Store
+.taste-skill/
+docs/*.tmp

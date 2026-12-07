@@ -1,0 +1,100 @@
+id: seedream
+name: Seedream 5.5 (also 5.0 Pro/Flash/Lite, 4.x)
+short: "Seedream"
+vendor: ByteDance
+kind: image
+modes: [text-to-image, image-edit]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://openart.ai/blog/seedream-5-5-prompt-guide/
+  - https://docs.byteplus.com/en/docs/ModelArk/seedream-4-0-5-0-prompt-guide
+  - https://fal.ai/models/bytedance/seedream/v5.5/text-to-image
+  - https://fal.ai/models/bytedance/seedream/v5.5/edit
+  - https://fal.ai/models/bytedance/seedream/v5/pro/text-to-image
+
+# The official BytePlus prompt guide page renders client-side and could not be read; the
+# prompt rules here come from OpenArt's 5.5 guide and the fal model pages.
+match:
+  - "bytedance/seedream/*"
+  - "fal-ai/bytedance/seedream/*"
+  - "bytedance/seedream-*"
+  - "byteplus:seedream-*"
+
+catalog:
+  fal:
+    - bytedance/seedream/v5.5/text-to-image
+    - bytedance/seedream/v5.5/edit
+    - bytedance/seedream/v5/pro/text-to-image
+  replicate:
+    - bytedance/seedream-5-pro
+    - bytedance/seedream-5-lite
+    - bytedance/seedream-4.5
+
+prompt:
+  style: natural          # labelled blocks (SCENE / SUBJECT / ART STYLE / CONSTRAINTS) for long prompts
+  order:
+    - subject
+    - framing
+    - look
+    - limits
+  template: >
+    {subject and what it is doing}. {framing: shot size and where the subject sits}.
+    {look: photo/illustration/3D render, light, materials, colors}. {where it will be used}.
+    No {leave-out list}.
+  negative: inline        # end the prompt with a short "No ..." list
+  weights: none
+  text_in_image: >
+    Put the exact words in quotation marks; anything outside the quotes is description. Type
+    non-English text yourself inside the quotes. Say where each line goes, its size and letter
+    style. Proofread prices, dates and phone numbers.
+  tips:
+    - "Use the same four-part order every time - subject, framing, look, limits - so a near-miss can be fixed by editing one part."
+    - Say where the image will appear (event poster, 9:16 story, product page) so the layout leaves room for the right elements.
+    - Name the framing (close-up, waist-up, full body) and where the subject sits (left third, centered).
+    - Describe light, materials and colors as separate phrases.
+    - For long prompts use labelled blocks SCENE, SUBJECT, ART STYLE, CONSTRAINTS; list each character with pose and position, and give counts for background figures.
+    - "References: number them and give each one job (\"Image 1 is our candle in its amber glass jar. Image 2 is the lighting reference.\"); an unassigned reference may get blended in."
+    - "Edits: one change per round, then say what must stay the same after the change; reuse the same keep list for variations."
+    - Write "transparent background" in the prompt and set background to transparent (PNG) for stickers and cut-outs.
+    - Keep size, ratio and image count in params, not the prompt. Draft at 1K-ish sizes, render the final at 2K with the same prompt and references.
+    - For multilingual versions of a design, rerun the same prompt changing only the quoted lines.
+  avoid:
+    - References without a stated role.
+    - Several edits in one round.
+    - Aspect ratio or resolution words in the prompt when the size param is set.
+  vocabulary:
+    camera: [close-up, waist-up, full body, eye-level shot, left third]
+
+params:
+  size: { how: param, name: image_size, default: auto_2K }   # 921,600-8,294,400 px, ratio 1:16 to 16:1
+  background: { how: param, name: background, default: auto, values: ["auto", "opaque", "transparent"] }   # transparent needs png
+  reference_images: { how: param, name: image_urls }   # edit, up to 10
+  num_images: { how: param, name: num_images, default: 1 }
+  output_format: { how: param, name: output_format, default: png, values: ["jpeg", "png"] }
+  watermark: { how: param, name: watermark, default: false }
+
+strengths:
+  - Dense layouts and multilingual text rendering
+  - Multi-reference editing (up to 10 images) for products and characters
+  - Transparent backgrounds and layer decomposition (layerize endpoints)
+weaknesses:
+  - No seed or negative_prompt field on the 5.5 fal endpoints
+  - Unassigned references bleed into the result
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A ginger tabby cat sitting on a wooden windowsill, looking out at a city skyline at
+      sunset. Medium shot from inside the room, the cat in the left third of the frame.
+      Natural photo style, warm low sunlight through the glass, soft fur texture, the room in
+      gentle shadow, orange and dusk-blue tones. No text, no people.
+    params: { image_size: landscape_4_3 }
+  - simple: instagram story ad for a candle using my product photo
+    prompt: >
+      Image 1 is our candle in its amber glass jar. A 9:16 Instagram story ad: the candle from
+      Image 1 on a linen-covered table beside dried eucalyptus, centered in the lower half,
+      empty warm beige space above for text. Soft morning window light, cozy photo style.
+      At the top in large elegant serif letters: "SLOW SUNDAYS". Keep the jar, label and
+      candle color exactly as in Image 1. No other text, no logos, no hands.
+    params: { image_size: portrait_16_9 }

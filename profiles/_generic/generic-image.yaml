@@ -1,0 +1,38 @@
+id: generic-image
+name: Any image model (generic)
+short: "Image model"
+vendor: various
+kind: image
+modes: [text-to-image]
+verified: false
+last_checked: 2026-12-06
+notes: >
+  Used when no specific profile matches the model. Safe, widely compatible
+  prompting; the platform's live parameter schema (when the connector can read
+  it) decides the settings.
+match: []
+
+prompt:
+  style: natural
+  max_length: 1000
+  order: [subject, action, setting, composition, style, lighting, camera, details]
+  negative: param
+  weights: none
+  text_in_image: Put the exact words in double quotes and say where they appear; expect imperfect spelling.
+  tips:
+    - Lead with the main subject and what it is doing; models weight early words most.
+    - Use concrete, visual nouns and adjectives instead of abstract praise ("8k, masterpiece" adds little on modern models).
+    - Name the medium and style explicitly (photo, oil painting, 3D render, anime illustration).
+    - Describe lighting and framing; they change the result more than extra adjectives.
+    - One scene per prompt; split unrelated ideas into separate generations.
+  avoid:
+    - Contradictory styles in one prompt.
+    - Long lists of unrelated keywords.
+    - Negations inside the main prompt ("no people") on models without negative prompts; describe what should be there instead.
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio }
+  seed: { how: param, name: seed }
+
+strengths: []
+weaknesses: []

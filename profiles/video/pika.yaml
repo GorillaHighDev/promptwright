@@ -1,0 +1,93 @@
+id: pika
+name: Pika 2.5 (and Pikaframes)
+short: "Pika"
+vendor: Pika Labs
+kind: video
+modes: [text-to-video, image-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://dev.pika.art/
+  - https://api.dev.pika.art/catalog/apis
+  - https://www.nemovideo.com/model/pika-2-5
+  - https://promptomania.com/models/pika/pika-2-5
+  - https://lasvegassun.com/news/2026/aug/04/pika-cuts-ais-3x-markup-to-nearly-zero-with-a-10-a/
+
+notes: >
+  Pika runs its own developer platform (Pika API Club, dev.pika.art, launched August 2026)
+  that also resells other vendors' models. Pika's own generators there are pika-2.5 and
+  pikaframes; effect/edit tools (pikaffects, pikaswaps, pikadditions) and "pika-h3-flex" are
+  not covered. fal no longer hosts Pika. No official Pika prompting guide was found; the tips
+  below come from third-party guides and should be checked.
+match:
+  - "pika/pika-2.5/*"            # Pika API: text-to-video, image-to-video
+  - "pika/pikaframes/*"          # Pika API: keyframe image-to-video
+
+catalog: {}                      # Pika 2.5 is only on Pika's own API (dev.pika.art); not on fal or Replicate
+
+prompt:
+  style: natural
+  order:
+    - subject
+    - action
+    - setting
+    - camera
+    - style
+  template: >
+    {one subject} {one action}, {setting/backdrop}, {static camera | one camera move}, {one
+    style word}.
+  negative: inline               # no negative field documented on the Pika API; write short exclusions ("no text")
+  weights: none
+  tips:
+    - One verb, one subject; in a 5 s clip a second action can read as a glitch.
+    - Lock the camera ("static camera", "locked-off frame") unless movement is the point; drifting cameras are a common failure.
+    - When you do want a move, name one primary move ("slow push-in").
+    - "One style word is usually enough (\"35mm film grain\", \"claymation\", \"anime cel\")."
+    - When a Pikaffects preset is active, don't also describe the effect in prose.
+    - For Pikaframes keep framing, light and pose consistent across stills; mismatched lighting between keyframes fights itself.
+    - Generate several variants of one prompt rather than one each of many prompts.
+  avoid:
+    - Multiple actions or story beats in one clip.
+    - Sustained dialogue, two interacting characters, or camera travel through a space (reported weak).
+    - Dialogue or sound cues; renders arrive silent.
+  vocabulary:
+    camera: [static camera, locked-off frame, slow push-in]
+    style: [35mm film grain, claymation, anime cel]
+
+params:
+  resolution: { how: param, name: resolution, values: ["480p", "720p", "1080p"] }   # Pika API catalog; Pikaframes 720p/1080p
+  duration: { how: param, name: duration_s }              # 5 s on pika-2.5; Pikaframes 1-5 s per transition, 2-5 stills
+  audio: { how: unsupported }
+
+video:
+  durations: [5]
+  audio: none
+  camera_control: prompt
+  structure: >
+    One subject, one action, one camera behaviour (usually static) in a 5 s clip. For longer
+    pieces use Pikaframes: 2-5 ordered stills with a transition prompt and 1-5 s per transition
+    (up to about 25 s with five stills).
+  references: >
+    Image-to-video takes one image; Pikaframes takes 2-5 ordered keyframes with optional
+    looping. One reference image only, so multi-subject consistency across clips is weak.
+
+strengths:
+  - Cheap, fast short-form clips for social formats
+  - Keyframe chaining (Pikaframes) for longer guided transitions
+  - Region edits and preset effects as separate tools
+weaknesses:
+  - Silent output
+  - Short single clips; camera drift
+  - Weak at dialogue, character interaction and moving through space
+  - Thin official prompting documentation
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A ginger tabby cat slowly turns its head on a wooden windowsill at sunset, warm golden
+      backlight, static camera, 35mm film grain.
+    params: { resolution: "1080p" }
+  - simple: dog shaking off water
+    prompt: >
+      A golden retriever shakes off water in slow motion, studio backdrop, locked-off frame.
+    params: { resolution: "720p" }

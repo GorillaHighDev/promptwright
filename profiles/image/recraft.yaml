@@ -1,0 +1,115 @@
+id: recraft
+name: Recraft V4.1 (raster, vector, Pro, Utility, Flash)
+short: "Recraft"
+vendor: Recraft
+kind: image
+modes: [text-to-image]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://www.recraft.ai/docs/prompt-engineering-guide/prompting-with-recraft-v4
+  - https://www.recraft.ai/docs/api-reference/models/recraft-v4-1
+  - https://www.recraft.ai/docs/api-reference/styles
+  - https://runware.ai/docs/models/recraft-v4-1/guides/prompting
+  - https://fal.ai/models/fal-ai/recraft/v4.1/text-to-image
+  - https://fal.ai/models/fal-ai/recraft/v4.1/text-to-vector
+
+# API model names: recraftv4_1, recraftv4_1_vector, recraftv4_1_pro (2K), recraftv4_1_pro_vector,
+# recraftv4_1_utility(_pro)(_vector), plus Flash V2 (raster only, no styles).
+# V4/V4.1 dropped V3's curated styles, negative_prompt, text_layout, artistic_level and no_text.
+# Recraft V3 is prompted with those controls and is out of scope here.
+match:
+  - "fal-ai/recraft/v4*"
+  - "recraft/v4*"
+  - "recraft-ai/recraft-v4*"
+  - "recraft:recraftv4*"
+
+catalog:
+  fal:
+    - fal-ai/recraft/v4.1/text-to-image
+    - fal-ai/recraft/v4.1/text-to-vector
+    - fal-ai/recraft/v4.1/pro/text-to-image
+    - recraft/v4.1/flash/text-to-image
+  replicate:
+    - recraft-ai/recraft-v4.1
+    - recraft-ai/recraft-v4.1-svg
+    - recraft-ai/recraft-v4.1-pro
+    - recraft-ai/recraft-v4.1-utility
+
+prompt:
+  style: natural
+  max_length: 10000
+  order:
+    - concept
+    - background
+    - subject
+    - attributes
+    - secondary
+    - lighting
+    - camera
+    - mood
+  template: >
+    {core concept}. {background}. {subject framing and pose}. {physical attributes}.
+    {secondary subjects}. {lighting}. {camera, depth, contrast}. {mood}.
+  negative: inline       # no negative_prompt on V4.x; docs examples write "Avoid ..." in the prompt
+  weights: none
+  text_in_image: >
+    Put all required text in quotes and define the typographic system, not just the words:
+    hierarchy (what is largest), size, placement, contrast and how text interacts with the
+    image. Keep copy short.
+  tips:
+    - Earlier words carry more weight. Lead with content (scene/subject -> style -> details) or with the look (style -> scene/subject -> details) depending on which must win.
+    - Short 3-6 word prompts are "interpretive mode" - the model chooses composition, light and styling; good for exploring variations.
+    - Long prompts are followed closely, including many constraints; use them for fixed art direction.
+    - "Vector (SVG) prompts: define graphic type, shape logic, a strict color system, line discipline, layout and constraints (\"flat colors only, no gradients or shadows\"). No texture or material words."
+    - Raster/photo prompts - describe light, material, framing and a simplified background in plain concrete terms.
+    - Illustration - describe drawing logic (style, line behavior, color logic, surface treatment, tone) rather than camera settings.
+    - 3D - specify render type, form system, materials, environment, lighting, camera and color system.
+    - Posters - describe each visual layer separately, then how they interact.
+    - Pass brand colors in the colors param (RGB) and background_color, and also name the palette in words ("strict two-tone palette, saturated lemon-yellow and black").
+    - For a house style, use a custom style (style_id) or up to 10 style_reference_urls with style_match flexible or precise.
+    - Use Utility variants for predictable flat-lit, front-facing mockups and listing photos; the main line has more artistic point of view; Pro renders 2K.
+  avoid:
+    - Stacked dramatic or evaluative adjectives ("stunning, epic, breathtaking"); precise description works better.
+    - Texture or material language in vector prompts.
+    - Mood-only prompts when structure matters.
+    - Sending negative_prompt, style, text_layout or no_text to V4.1; they are V3-only.
+
+params:
+  size: { how: param, name: image_size, default: square_hd }   # Recraft API: size, aspect ratio ("16:9") or WxH; omitted = picked from prompt
+  colors: { how: param, name: colors }                         # [{r,g,b}]; Recraft API: controls.colors
+  background_color: { how: param, name: background_color }     # Recraft API: controls.background_color
+  style: { how: param, name: style_id }                         # Recraft API only; custom styles
+  style_references: { how: param, name: style_reference_urls }  # Recraft API only, up to 10
+  seed: { how: param, name: random_seed }                       # Recraft API only
+  num_images: { how: param, name: n, default: 1 }               # Recraft API, 1-6
+  negative_prompt: { how: unsupported }
+
+strengths:
+  - Native editable SVG output for logos, icons and illustration systems
+  - Design taste - composition and typography for brand and editorial work
+  - Brand color control through color params
+weaknesses:
+  - No negative prompt or curated style presets on V4.x
+  - Vector mode degrades when asked for photographic texture
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      Editorial photograph of a quiet city apartment at sunset. A plain warm-white wall and a
+      tall window. A ginger tabby cat sits on the wooden sill in profile, looking out. Soft
+      ginger fur, green eyes. Low golden side light through the glass, gentle shadow inside.
+      50mm, shallow depth of field, soft contrast. Calm, domestic mood.
+    params: { image_size: landscape_4_3 }
+  - simple: logo for a coffee shop called Ember (vector)
+    prompt: >
+      Minimal vector logo mark for a coffee shop. A single flame shape formed from a coffee
+      bean outline, geometric, uniform 4px stroke, centered. Below it the word "EMBER" in a
+      bold rounded sans-serif, wide letter spacing. Strict two-color palette, burnt orange and
+      dark brown on white. Flat colors only, no gradients, no shadows.
+    params: { image_size: square_hd, colors: [{ r: 194, g: 65, b: 12 }, { r: 59, g: 36, b: 22 }] }
+  - simple: product shot of a green perfume bottle (utility)
+    prompt: >
+      Product photo of a green glass perfume bottle with a gold cap, front-facing, centered
+      on a plain light gray background, even soft studio light, sharp focus.
+    params: { image_size: square_hd }

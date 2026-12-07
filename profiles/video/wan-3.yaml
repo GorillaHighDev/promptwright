@@ -1,0 +1,144 @@
+id: wan-3
+name: Wan 3.0 / 3.0 Prime and Wan 2.5-2.7 (hosted, with audio)
+short: "Wan 3"
+vendor: Alibaba
+kind: video
+modes: [text-to-video, image-to-video, video-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://www.alibabacloud.com/help/en/model-studio/wan3-video-generation-prompt-guide
+  - https://www.alibabacloud.com/help/en/model-studio/text-to-video-prompt
+  - https://help.aliyun.com/en/model-studio/text-to-video-guide
+  - https://fal.ai/models/alibaba/wan-3.0/text-to-video
+  - https://fal.ai/models/alibaba/wan-3.0/image-to-video
+  - https://fal.ai/models/fal-ai/wan/v2.7/text-to-video
+  - https://replicate.com/collections/text-to-video
+  - https://docs.dev.runwayml.com/guides/models/
+  - https://thenextweb.com/news/alibaba-wan3-video-model-after-share-sale
+
+notes: >
+  Hosted-only Wan models (Alibaba Cloud Model Studio, fal, Replicate, Runway, Pika API). Wan 3.0
+  launched August 2026 with closed weights; 2.5-2.7 also never shipped weights. They add
+  native audio, multi-shot and references. Open-weights Wan 2.2 is in wan.yaml.
+match:
+  - "alibaba/wan-3*"             # fal: alibaba/wan-3.0/..., alibaba/wan-3.0-prime/...; Replicate: alibaba/wan-3
+  - "alibaba/wan3*"              # Pika API: alibaba/wan3.0-video/...
+  - "alibaba/wan2.7/*"           # Pika API
+  - "fal-ai/wan/v2.7/*"
+  - "fal-ai/wan-25-preview/*"
+  - "wan/v2.6/*"
+  - "wan-video/wan-2.5-*"        # Replicate
+  - "wan-video/wan-2.7-*"        # Replicate
+  - "wan3*"                      # Runway API: wan3, wan3_prime
+  - "wan2.7-*"                   # Model Studio, e.g. wan2.7-t2v
+
+catalog:
+  fal:
+    - alibaba/wan-3.0/text-to-video
+    - alibaba/wan-3.0/image-to-video
+    - alibaba/wan-3.0-prime/text-to-video
+    - alibaba/wan-3.0-prime/image-to-video
+    - fal-ai/wan/v2.7/text-to-video
+    - fal-ai/wan/v2.7/image-to-video
+  replicate:
+    - alibaba/wan-3
+    - wan-video/wan-2.7-t2v
+    - wan-video/wan-2.5-t2v
+    - wan-video/wan-2.5-i2v
+
+prompt:
+  style: natural
+  max_length: 5000               # Wan 2.7 on fal; Wan 3.0 on fal accepts 20000
+  order:
+    - overall_description
+    - references
+    - shots
+    - dialogue
+    - sound
+    - style
+  template: >
+    One continuous shot. {overall description: genre, look}. {subject} {action} in {scene};
+    {shot size}, {angle}, {camera move}. {Character} says: "{line}" Lip sync.
+    {sound effects}. {background music, or "No background music."}
+  negative: param                # Wan 2.7 negative_prompt (max 500 chars); Wan 3.0 guide includes a negative list
+  weights: none
+  text_in_image: >
+    Not covered for video in Alibaba's guide; keep any on-screen text short and quoted.
+  tips:
+    - "Wan 3.0 complete formula: overall description, reference citations, shot-by-shot breakdown (subject, scene, motion, aesthetic control), dialogue, sound effects/BGM, style/mood, negatives. Skip unneeded sections."
+    - "For one shot put \"One continuous shot\" or \"Generate single shot.\" on the first line; Wan 2.7 dropped the shot_type parameter."
+    - "Multi-shot (3.0/2.7/2.6): overall summary, then \"Shot 1 [0-3s] ..., Shot 2 [3-6s] ...\"; brackets or (00:00-00:03) both work, use one style. Shots end to end, typically 2-5 s each."
+    - "Dialogue: [character] says: \"...\"; add \"Lip sync\" for lip-synced speech. Write \"No dialogue\" or the model may invent speech."
+    - "Voice in 2.5+ prompts: line + emotion + tone + speed + timbre + accent. Sound effect: source material + action + ambient sound."
+    - "Background music: leave unspecified, describe it, or write \"No background music.\""
+    - "Cite inputs by type and upload order: Image 1, Video 1, Audio 1; \"Voice timbre references Audio 1\" clones a voice for that character."
+    - "Image-to-video: Prompt = Motion + Camera movement; \"fixed camera\" keeps it still."
+    - List negatives only for what you don't want; don't repeat the positive prompt.
+  avoid:
+    - Rapid repeated gestures and other actions the model can't time precisely.
+    - Gaps or overlaps between shot timestamps.
+    - Unlabelled storyboard grids (treated as a single frame).
+    - Several edits at once; change one item per pass.
+    - Combining first+last frame with all-reference mode (mutually exclusive).
+  vocabulary:
+    camera: [push in, pull out, orbit, handheld follow, slow zoom out, whip pan, tracking, fixed camera, static camera, drone shot, fast fly-through, camera moves left, tilts up]
+    lens: [24mm wide-angle, 85mm telephoto, shallow depth of field, deep depth of field, ultra-wide-angle fisheye, tilt-shift]
+    angle: [eye-level, low angle, high-angle, Dutch angle, top-down, over-the-shoulder, aerial shot]
+    transitions: [hard cut, dissolve]
+    speed: ["high-speed photography (1000fps slow motion)", time-lapse photography]
+    audio: ["says: \"...\"", "Lip sync", "No dialogue", "No background music.", "Voice timbre references Audio 1"]
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio, values: ["adaptive", "16:9", "4:3", "1:1", "3:4", "9:16"], default: adaptive }  # Wan 3.0 on fal; 2.7 has no "adaptive"
+  duration: { how: param, name: duration, default: 5 }       # 3.0: 2-30 s, null = model picks; 2.7: 2-15 s
+  resolution: { how: param, name: resolution, values: ["480p", "720p", "1080p"], default: "1080p" }  # 2.7: 720p, 1080p
+  audio: { how: param, name: audio, default: true }          # Wan 3.0 on fal; Wan 2.7 takes audio_url (driving audio) or auto-generates music
+  prompt_expansion: { how: param, name: enable_prompt_expansion, default: true }
+  thinking: { how: param, name: enable_thinking, default: false }   # Wan 3.0 on fal
+  negative_prompt: { how: param, name: negative_prompt }    # Wan 2.7 on fal; not exposed by fal's Wan 3.0 endpoint
+  seed: { how: param, name: seed }
+  start_frame: { how: param, name: start_image_url }
+  end_frame: { how: param, name: end_image_url }
+
+video:
+  durations: [5, 10, 15, 30]      # any whole second 2-30 on Wan 3.0; 2-15 on 2.7
+  audio: prompted
+  camera_control: prompt
+  structure: >
+    For one shot, open with "One continuous shot"; for a sequence, numbered and timestamped
+    shots of 2-5 s that tile the duration. Audio described in the same prompt:
+    dialogue with "says:", sound effects as sentences, BGM stated or refused.
+  references: >
+    Wan 3.0/2.7 reference-to-video: cite Image N / Video N / Audio N for appearance, motion or
+    voice ("Video 2 holds Image 3 while playing a soothing American folk song in a café").
+    First+last frame and all-reference mode are mutually exclusive. Extensions: input plus
+    output must be 30 s or less.
+
+strengths:
+  - Native audio with dialogue, lip sync and voice-timbre references
+  - Multi-shot up to 30 s with timestamped shots (3.0)
+  - Rich official camera, lens and lighting vocabulary
+weaknesses:
+  - Closed weights despite the Wan name
+  - Invents dialogue unless told "No dialogue"
+  - Reference features can bleed between subjects without clear roles
+  - Prompt expansion is on by default; disabling saves 20-60 s but may lower quality
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      One continuous shot. A ginger tabby cat sits on a weathered wooden windowsill at sunset,
+      tail flicking slowly, then turns its head to watch swallows over the rooftops. Medium
+      close-up, eye-level, slow push in. Backlight, warm tones, soft light, shallow depth of
+      field. Soft purring and distant birdsong, light evening breeze. No dialogue. No
+      background music.
+    params: { duration: 5, aspect_ratio: "16:9", resolution: "1080p" }
+  - simple: a street vendor greets a customer
+    prompt: >
+      A night market alley in Taipei, realistic cinematic look. Shot 1 [0-4s] wide shot,
+      handheld follow as a young woman walks past steaming food stalls. Shot 2 [4-8s] medium
+      close-up of a cheerful middle-aged vendor flipping scallion pancakes; he looks up and
+      says: "Two for you? Fresh off the grill!" Lip sync. Sizzling oil, crowd chatter,
+      a scooter passing. No background music.
+    params: { duration: 8 }

@@ -1,0 +1,142 @@
+id: kling
+name: Kling 4.0 (and 4.0 Flash)
+short: "Kling"
+vendor: Kuaishou (Kling AI)
+kind: video
+modes: [text-to-video, image-to-video, video-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://kling.ai/quickstart/kling-4-model-user-guide
+  - https://fal.ai/learn/devs/kling-4-prompting-guide
+  - https://fal.ai/models/kling/v4/text-to-video
+  - https://fal.ai/models/kling/v4/image-to-video
+  - https://fal.ai/models/kling/v4/flash/text-to-video
+  - https://replicate.com/collections/text-to-video
+  - https://docs.dev.runwayml.com/guides/models/
+
+notes: >
+  Kling 4.0 Flash reached early access 2026-09-28; the full model is on the Runway API from
+  2026-10-23 and on fal from 2026-11-04. Kling's guide says parameters may still change.
+  Kling 3.0 / O3 endpoints (separate negative_prompt, generate_audio, cfg_scale) are prompted
+  differently and are not covered here.
+match:
+  - "kling/v4/*"                 # fal: kling/v4/text-to-video, kling/v4/image-to-video, kling/v4/flash/...
+  - "kwaivgi/kling-v4*"          # Replicate: kwaivgi/kling-v4.0, kwaivgi/kling-v4-flash
+  - "kling_4*"                   # Runway API: kling_4, kling_4_flash
+
+catalog:
+  fal:
+    - kling/v4/text-to-video
+    - kling/v4/image-to-video
+    - kling/v4/flash/text-to-video
+    - kling/v4/flash/image-to-video
+  replicate:
+    - kwaivgi/kling-v4.0
+    - kwaivgi/kling-v4-flash
+
+prompt:
+  style: structured
+  max_length: 26000              # fal limit; Kling states up to 8,000 tokens
+  order:
+    - asset_roles
+    - overall_settings
+    - sequence_of_events
+    - audio
+  template: >
+    {duration and format}. {one-line concept, e.g. "one continuous camera move, no cuts"}.
+    Person (keep identical throughout): {age, build, face, hair, clothing}.
+    Location: {setting details}.
+    Shot: 0-3 s: {camera + action}. 3-6 s: {camera + action}. ...
+    Audio: {"line" in quotes with language, or "no dialogue"}. Music: {...}. Foley: {...}.
+    Look: {light, palette, texture}.
+  negative: inline               # no negative field on Kling 4.0 endpoints
+  weights: none
+  text_in_image: >
+    Renders multilingual text, emoji and logos and keeps them stable through motion. Put the
+    words in quotes and say where and when they appear; subtitles can be specified with size,
+    alignment and timing.
+  tips:
+    - Write a shot brief, not a caption; what you leave out gets filled with an average.
+    - "Recommended order: asset roles, overall settings, sequence of events, then audio."
+    - "Time the action with blocks (\"0-3 s:\") or labelled shots (\"Shot 1 (5s):\"); hard cuts work, say \"no cuts\" for one take."
+    - "Speech goes in quotation marks with the language named; add speaker age, tone, pace and emotion."
+    - "Ask for \"SFX only\" when you want no music."
+    - Use concrete visual language; abstract terms like "premium look" do little.
+    - "Reference assets are auto-numbered (@Image1, @Video1, @Element1); give each one job (\"Use @Video1 for the camera movement and @Image1 for the product\")."
+    - "To edit a video write \"Edit @Video1. ...\" and add \"Keep everything else unchanged.\"; \"Reference @Video1\" makes a new video instead."
+    - For animation styles, explicitly exclude photorealism to avoid mixed styles.
+    - For a locked identity across a long clip, restate the character block once and say "keep identical throughout".
+  avoid:
+    - Long negative lists; Kling says negatives raise error rates and only excluding subtitles and background music is usually needed.
+    - Unlabelled reference assets.
+    - "Writing \"Reference @Video1\" when you mean to edit it."
+  vocabulary:
+    camera: [push-in, pull-out, pan, whip pan, tilt, tracking shot, lateral tracking, orbit shot, pull-back, handheld, shoulder-rig, gimbal]
+    framing: [extreme long shot, wide, medium, medium close-up, close-up, overhead, top-down]
+    style: [cinematic, retro DV, animation, felt, fantasy, cyberpunk]
+    audio: [quoted dialogue with language, "SFX only", "no dialogue", "Music:", "Foley:"]
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio, values: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], default: "16:9" }  # fal t2v; keyframe mode follows first image
+  duration: { how: param, name: duration, default: 5 }    # integer 3-30 (Flash 3-20); multi_prompt sums shot durations
+  resolution: { how: param, name: resolution, values: ["720p", "1080p", "4k"], default: "1080p" }   # Flash 720p only
+  hdr: { how: param, name: hdr, default: false }          # 10-bit, 1080p/4k only
+  multi_shot: { how: param, name: multi_prompt }          # [{prompt (max 512 chars), duration 1-30}]
+  start_frame: { how: param, name: start_image_url }
+  end_frame: { how: param, name: end_image_url }          # not on Flash
+  keyframes: { how: param, name: middle_image_urls }      # up to 8 between first and last on fal
+  negative_prompt: { how: unsupported }
+  audio: { how: in_prompt }                               # native stereo audio; no toggle on the fal v4 endpoints
+
+video:
+  durations: [3, 5, 10, 15, 20, 30]   # any whole second 3-30 (Flash 3-20); default 10 in Kling's app
+  audio: prompted
+  camera_control: prompt
+  structure: >
+    Long takes and multi-shot sequences up to 30 s. Multi-shot is on by default for long
+    clips; either let the model split shots, write timed blocks / "Shot N (Xs):" labels in
+    one prompt, or send per-shot prompts in multi_prompt. Describe the camera path per block.
+  references: >
+    Full model: first frame, last frame, both, and middle keyframes (up to 10 images in Kling's
+    app, 8 middle frames on fal). Omni Reference: up to 10 images, 5 videos, 3 voice profiles,
+    7 elements (15 assets total), referenced as @Image1/@Video1/@Element1. Keyframe mode takes
+    no reference assets. Flash: text, first frame and Omni Reference only.
+
+strengths:
+  - Up to 30 s with native multi-shot and per-shot timing
+  - Native stereo audio with dialogue in 9 languages plus regional accents
+  - Stable on-screen text, logos and subtitles
+  - 4K and 10-bit HDR output on the full model
+weaknesses:
+  - Flash lacks keyframes, end frame, 1080p/4K and HDR
+  - HDR and video extension were marked "coming soon" in Kling's guide
+  - Specs may change; the guide warns the interface is not final
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      8 seconds, 16:9. One continuous shot, no cuts.
+      Subject: a ginger tabby cat with white paws on a weathered wooden windowsill.
+      Location: a small attic room, window open onto old rooftops; the sun low on the horizon.
+      Shot: 0-4 s: medium shot, slow push-in as the cat watches swallows over the rooftops,
+      tail flicking. 4-8 s: close-up as it turns toward camera and slowly blinks, sunlight
+      catching its whiskers.
+      Audio: no dialogue, SFX only: soft purring, distant swallows, a faint breeze.
+      Look: warm golden-hour backlight, gentle lens flare, fine film grain.
+    params: { duration: 8, aspect_ratio: "16:9", resolution: "1080p" }
+  - simple: an old man ranting about AI
+    prompt: >
+      10 seconds. Medium close-up, handheld, slight push-in. A grey-bearded man in his seventies
+      in a cardigan sits at a cluttered kitchen table, jabbing a finger at a tablet. He says in
+      English, gruff and exasperated, speaking fast: "It wrote my grocery list and then it
+      argued with me about the milk!" He throws up his hands. Warm tungsten kitchen light.
+      Audio: his voice, a kettle starting to whistle, no music. No subtitles.
+    params: { duration: 10 }
+  - simple: a coffee ad in three shots
+    prompt: >
+      Shot 1 (3s): extreme close-up, beans pouring into a grinder, slow motion. Shot 2 (4s):
+      medium shot, lateral tracking along a café counter as a barista pours latte art. Shot 3
+      (3s): close-up push-in on the finished cup, steam rising, the text "Morning, done." appears
+      in white at lower center. Audio: grinder whir, milk steaming, soft acoustic guitar.
+    params: { duration: 10, aspect_ratio: "16:9" }

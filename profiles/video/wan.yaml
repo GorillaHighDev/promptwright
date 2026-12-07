@@ -1,0 +1,134 @@
+id: wan
+name: Wan 2.2 (open weights; T2V-A14B, I2V-A14B, TI2V-5B)
+short: "Wan 2.2"
+vendor: Alibaba (Wan-AI)
+kind: video
+modes: [text-to-video, image-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B
+  - https://www.alibabacloud.com/help/en/model-studio/text-to-video-prompt
+  - https://fal.ai/models/fal-ai/wan/v2.2-a14b/text-to-video
+  - https://fal.ai/models/fal-ai/wan/v2.2-a14b/image-to-video
+  - https://fal.ai/models/fal-ai/wan/v2.2-5b/text-to-video
+  - https://replicate.com/collections/text-to-video
+  - https://thenextweb.com/news/alibaba-wan3-video-model-after-share-sale
+
+notes: >
+  Wan 2.2 (2025-07-28, Apache 2.0) is the newest open-weights Wan flagship. Wan 2.5, 2.6, 2.7
+  and 3.0 are hosted-only (no weights published as of this check despite earlier pledges) and
+  add audio and multi-shot; they are in wan-3.yaml. fal retires its Wan 2.2 endpoints on
+  2027-01-04. Wan 2.2 makes no audio (S2V and Animate are separate models).
+match:
+  - "fal-ai/wan/v2.2-*"
+  - "wan-video/wan-2.2-*"        # Replicate: wan-2.2-t2v-fast, wan-2.2-i2v-fast, wan-2.2-i2v-a14b
+  - "Wan-AI/Wan2.2-*"            # Hugging Face weights
+  - "comfyui:wan2.2*"
+
+catalog:
+  # fal retires these Wan 2.2 endpoints on 2027-01-04
+  fal:
+    - fal-ai/wan/v2.2-a14b/text-to-video
+    - fal-ai/wan/v2.2-a14b/image-to-video
+    - fal-ai/wan/v2.2-5b/text-to-video
+  replicate:
+    - wan-video/wan-2.2-t2v-fast
+    - wan-video/wan-2.2-i2v-fast
+    - wan-video/wan-2.2-i2v-a14b
+
+prompt:
+  style: natural
+  max_length: 2000               # practical; no hard limit published for the open model
+  order:
+    - entity
+    - scene
+    - motion
+    - aesthetic_control
+    - stylization
+  template: >
+    {entity with description} in {scene with description}, {motion}. {light source, light
+    type, time of day}, {shot size}, {camera angle}, {lens}, {camera movement}. {color tone}.
+    {style}.
+  negative: param
+  weights: none
+  text_in_image: poor
+  tips:
+    - "Alibaba's basic formula: Entity + Scene + Motion. Advanced: Entity + Scene + Motion + Aesthetic control + Stylization, covering all five."
+    - Wan 2.2 was trained with detailed labels for lighting, composition, contrast and color tone; name them explicitly for cinematic control.
+    - "Image-to-video: Prompt = Motion + Camera movement. The image already supplies subject, scene and style."
+    - "Request camera moves with plain phrases: \"camera pushes in\", \"camera moves left\"; use \"fixed camera\" to keep it still."
+    - Prompt extension (an LLM rewrite) is recommended by Wan-AI; locally it uses Qwen2.5 Instruct models via --use_prompt_extend.
+    - Describe one continuous shot; Wan 2.2 has no multi-shot or audio control.
+    - Use the negative_prompt field for unwanted artifacts rather than "no X" in the prompt.
+  avoid:
+    - Dialogue or sound descriptions; Wan 2.2 generates silent video.
+    - Shot lists or timestamped cuts (supported only from Wan 2.6 on the hosted models).
+    - Re-describing the image in image-to-video prompts.
+  vocabulary:
+    camera: [camera pushes in, camera pulls out, camera moves left, pans, tilts up, tracking, orbiting camera movement, fixed camera, drone shot, fast fly-through]
+    framing: [close-up, close shot, medium shot, medium close-up, full shot, extreme full shot, wide-angle, eye-level, low angle, high-angle, top-down, over-the-shoulder, aerial shot, establishing shot, two-shot]
+    lens: [long-focus, medium-focus, wide-angle, ultra-wide-angle fisheye, tilt-shift]
+    lighting: [daylight, firelight, overcast light, clear sky light, soft light, hard light, side light, rim light, backlight, top light, high contrast, low contrast, dawn, sunrise, sunset, dusk, night]
+    color: [warm tones, cool tones, low saturation, high saturation]
+    composition: [center, left-heavy, right-heavy, symmetrical, balanced, short-side]
+    style: [felt style, 3D cartoon, pixel style, puppet animation, claymation, black and white animation, time-lapse photography, tilt-shift photography, surreal style]
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio, values: ["16:9", "9:16", "1:1"], default: "16:9" }   # i2v adds "auto"
+  resolution: { how: param, name: resolution, values: ["480p", "580p", "720p"], default: "720p" }    # fal; 5B: 580p/720p
+  frames: { how: param, name: num_frames, default: 81 }       # fal: 17-161
+  fps: { how: param, name: frames_per_second, default: 16 }   # A14B 16; TI2V-5B 24
+  steps: { how: param, name: num_inference_steps, default: 27 }   # 5B default 40
+  guidance: { how: param, name: guidance_scale, default: 3.5 }    # A14B also guidance_scale_2 for the second expert
+  shift: { how: param, name: shift, default: 5 }
+  negative_prompt: { how: param, name: negative_prompt }
+  seed: { how: param, name: seed }
+  prompt_expansion: { how: param, name: enable_prompt_expansion, default: false }   # fal; local --use_prompt_extend
+  start_frame: { how: param, name: image_url }
+  end_frame: { how: param, name: end_image_url }              # fal i2v A14B
+  audio: { how: unsupported }
+
+video:
+  durations: [5]
+  fps: 16
+  audio: none
+  camera_control: prompt
+  structure: >
+    About 5 s (81 frames at 16 fps for A14B; TI2V-5B renders 720p at 24 fps). One shot, one
+    main motion, camera move written as a plain phrase. fal adds frame interpolation by default
+    (16 fps output doubled to 32).
+  references: >
+    I2V-A14B and TI2V-5B take a start image; fal's A14B image-to-video also takes an end image.
+    Image prompts should describe only motion and camera movement.
+
+strengths:
+  - Open weights (Apache 2.0), LoRA ecosystem, runs locally
+  - Fine aesthetic control via lighting, composition and color terms
+  - Wide camera and stylization vocabulary documented by Alibaba
+weaknesses:
+  - No audio, no multi-shot
+  - Short clips (about 5 s) at up to 720p
+  - A14B needs at least 80 GB VRAM without offloading
+  - Hosted endpoints being retired on fal
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A ginger tabby cat with white paws sits on a weathered wooden windowsill in a small attic
+      room, its tail flicking slowly as it watches birds over old tiled rooftops. Sunset,
+      backlight, warm tones, soft light, medium close-up, eye-level, medium-focus lens, camera
+      pushes in slowly. Realistic, cinematic, shallow depth of field.
+    params: { aspect_ratio: "16:9", resolution: "720p", negative_prompt: "blurry, distorted, extra limbs, watermark, text" }
+  - simple: two cats boxing on a stage
+    prompt: >
+      Two anthropomorphic cats in comfy boxing gear and bright gloves fight intensely on a
+      spotlighted stage, trading quick jabs and dodging. Hard light from a top spotlight, high
+      contrast, dark background, full shot, low angle, tracking camera movement around the
+      ring. Saturated colors, energetic.
+    params: { resolution: "720p" }
+  - simple: animate this portrait (image-to-video)
+    prompt: >
+      She slowly turns her head toward the window and smiles, a light breeze moving her hair.
+      Camera pushes in slightly.
+    params: { aspect_ratio: auto }

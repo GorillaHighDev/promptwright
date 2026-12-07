@@ -1,0 +1,126 @@
+id: sdxl-tags
+name: Stable Diffusion XL and tag-prompted fine-tunes (Pony V6, Illustrious XL, NoobAI-XL)
+short: "SDXL"
+vendor: Stability AI / community fine-tunes
+kind: image
+modes: [text-to-image, image-to-image]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/Features
+  - https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0
+  - https://civitai.com/api/v1/models/257749
+  - https://huggingface.co/Laxhar/noobai-XL-1.0/blame/main/README.md
+  - https://huggingface.co/Laxhar/noobai-XL-Vpred-0.5/blame/806c6d1255df328c58bb16e4a9f7ecda6015545e/README.md?code=true
+  - https://huggingface.co/OnomaAIResearch/Illustrious-XL-v2.0
+  - https://arxiv.org/html/2409.19946v1
+  - https://www.seaart.ai/articleDetail/cujpeide878c73fd985g
+  - https://civitai.com/articles/39923
+  - https://fal.ai/models/fal-ai/fast-sdxl
+
+# The "tags" profile: comma-separated keywords (Danbooru tags for anime fine-tunes),
+# A1111/ComfyUI weight syntax, separate negative prompt. Each fine-tune family has its own
+# quality vocabulary - do not mix them (Pony score_ tags mean nothing to NoobAI and v.v.).
+#  - Pony V6: "score_9, score_8_up, score_7_up, score_6_up, score_5_up, score_4_up" + source_/rating_ tags
+#  - NoobAI-XL: "masterpiece, best quality, newest, absurdres, highres" + Danbooru/e621 tags
+#  - Illustrious XL: "masterpiece, best quality, very aesthetic, absurdres, newest" (community guides)
+#  - SDXL base: short descriptive phrases also work; no special quality tags required
+match:
+  - "fal-ai/fast-sdxl*"
+  - "fal-ai/lora"
+  - "stability-ai/sdxl*"
+  - "comfyui:*sdxl*"
+  - "comfyui:*SDXL*"
+  - "comfyui:*pony*"
+  - "comfyui:*Pony*"
+  - "comfyui:*illustrious*"
+  - "comfyui:*Illustrious*"
+  - "comfyui:*noobai*"
+  - "comfyui:*NoobAI*"
+  - "a1111:*sdxl*"
+  - "a1111:*pony*"
+  - "a1111:*illustrious*"
+  - "a1111:*noobai*"
+
+catalog:
+  fal:
+    - fal-ai/fast-sdxl
+  replicate:
+    - stability-ai/sdxl
+
+prompt:
+  style: tags
+  max_length: 300        # approx. 75 CLIP tokens per chunk; longer prompts are split into 75-token chunks
+  order:
+    - quality
+    - subject_count
+    - character
+    - series
+    - artist
+    - general_tags
+    - setting
+    - lighting
+  template: >
+    {quality tags for this fine-tune}, {1girl/1boy/no humans}, {character}, {series},
+    {artist}, {appearance tags}, {clothing}, {pose/action}, {background/setting}, {lighting}, {composition}
+  negative: param
+  weights: "(word:1.2)"
+  text_in_image: poor
+  tips:
+    - "Weights - (word) = x1.1, ((word)) = x1.21, [word] = /1.1, (word:1.3) explicit; weights only work with round brackets."
+    - Escape literal brackets in tags with a backslash, e.g. "anime_\(style\)" or character names like "lucy_\(cyberpunk\)".
+    - Tags past 75 tokens start a new CLIP chunk; put the most important tags in the first chunk, and use BREAK (uppercase) to start a new chunk deliberately (e.g. to separate two characters' descriptions).
+    - "Pony V6: start with the full \"score_9, score_8_up, score_7_up, score_6_up, score_5_up, score_4_up\" string (score_9 alone is much weaker), then source_anime / source_cartoon / source_furry / source_pony and rating_safe / rating_questionable / rating_explicit. Use CLIP skip 2, Euler a, ~25 steps. It needs no masterpiece/hd tags and usually no negative."
+    - "NoobAI-XL: caption order <1girl/1boy/1other>, <character>, <series>, <artists>, <special tags>, <general tags>, <other tags>; prefix \"masterpiece, best quality, newest, absurdres, highres\". Euler a, CFG 5-6 (V-pred about 4-5), 25-30 steps, ~1MP sizes like 832x1216."
+    - "NoobAI date tags shift the art era: newest (2021-2024), recent, mid, early (2011-2014), old (2005-2010); \"old, early\" belong in the negative for modern looks."
+    - "Illustrious XL: Danbooru tags work far better than sentences; quality prefix \"masterpiece, best quality, very aesthetic, absurdres, newest\"; Euler a, CLIP skip 2, CFG at or below 7.5 (higher oversaturates)."
+    - Use exact Danbooru tag spellings with underscores or spaces as the model was trained (e.g. "long_hair" / "long hair", "looking_at_viewer").
+    - "Use ~1MP sizes (SDXL base is trained at 1024px): 1024x1024, 1152x896, 896x1152, 1216x832, 832x1216, 1344x768, 768x1344 (the list on the NoobAI card)."
+  avoid:
+    - Mixing quality vocabularies across fine-tunes (score_ tags on Illustrious/NoobAI, masterpiece tags on Pony).
+    - Long natural-language sentences on anime fine-tunes; they follow tags, not prose.
+    - Asking for legible text; SDXL-family models cannot spell reliably.
+    - Square brackets for explicit weights ([word:0.8] is prompt editing, not a weight).
+  vocabulary:
+    camera: [close-up, upper_body, cowboy_shot, full_body, from_above, from_below, dutch_angle, looking_at_viewer, depth_of_field]
+    lighting: [backlighting, rim_lighting, sunlight, sunset, night, dappled_sunlight, volumetric_lighting]
+    style: [anime_coloring, flat_color, watercolor_\(medium\), sketch, monochrome, realistic]
+
+params:
+  size: { how: param, name: image_size, default: square_hd }
+  negative_prompt: { how: param, name: negative_prompt }
+  steps: { how: param, name: num_inference_steps, default: 25 }
+  guidance: { how: param, name: guidance_scale, default: 7.5 }   # fal fast-sdxl default; NoobAI 5-6, Illustrious <=7.5
+  seed: { how: param, name: seed }
+  clip_skip: { how: param, name: clip_skip }                     # 2 for Pony and Illustrious (local UIs)
+  loras: { how: param, name: loras }
+  num_images: { how: param, name: num_images, default: 1 }
+
+strengths:
+  - Precise control of anime characters, outfits and poses through Danbooru tags
+  - Huge LoRA and checkpoint ecosystem; runs locally on consumer GPUs
+  - Fine emphasis control with weights and BREAK
+weaknesses:
+  - Cannot render readable text
+  - Pony may add pseudo-signatures that negatives do not fully remove
+
+examples:
+  - simple: a cat on a windowsill at sunset (NoobAI / Illustrious)
+    prompt: >
+      masterpiece, best quality, newest, absurdres, highres, no humans, cat, orange cat,
+      tabby, sitting, windowsill, window, looking outside, cityscape, sunset, orange sky,
+      backlighting, rim_lighting, indoors, curtains, from side, depth_of_field
+    params:
+      image_size: { width: 1216, height: 832 }
+      negative_prompt: "worst quality, old, early, low quality, lowres, signature, username, logo, text"
+      guidance_scale: 5.5
+      num_inference_steps: 28
+  - simple: an anime girl with silver hair reading in a library (Pony V6)
+    prompt: >
+      score_9, score_8_up, score_7_up, score_6_up, score_5_up, score_4_up, source_anime,
+      rating_safe, 1girl, solo, (silver hair:1.2), long hair, blue eyes, school uniform,
+      sitting, reading, holding book, library, bookshelf, window light, dust particles,
+      upper_body, looking down
+    params:
+      image_size: { width: 832, height: 1216 }
+      num_inference_steps: 25

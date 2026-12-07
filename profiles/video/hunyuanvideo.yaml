@@ -1,0 +1,101 @@
+id: hunyuanvideo
+name: HunyuanVideo 1.5
+short: "HunyuanVideo"
+vendor: Tencent
+kind: video
+modes: [text-to-video, image-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://huggingface.co/tencent/HunyuanVideo-1.5
+  - https://huggingface.co/tencent/HunyuanVideo-1.5/blob/main/README.md
+  - https://replicate.com/tencent/hunyuan-video
+
+notes: >
+  Weights released 2025-11-20 (8.3B parameters, tencent-hunyuan-community license); a 480p
+  I2V step-distilled model followed 2025-12-05. No newer HunyuanVideo release was found as of
+  this check, and fal has retired its Hunyuan video endpoints, so this is mainly a local
+  (ComfyUI / Diffusers) model now. Replicate's tencent/hunyuan-video is the original 2024 model.
+match:
+  - "tencent/HunyuanVideo-1.5*"  # Hugging Face weights
+  - "comfyui:hunyuanvideo1.5*"   # checkpoint file naming not verified
+  - "tencent/hunyuan-video"      # Replicate (original HunyuanVideo)
+
+catalog:
+  # Replicate hosts the original (2024) HunyuanVideo, not 1.5; fal has retired Hunyuan video
+  replicate:
+    - tencent/hunyuan-video
+
+prompt:
+  style: natural
+  order:
+    - subject
+    - action
+    - setting
+    - camera
+    - lighting
+    - style
+  negative: param                # --negative_prompt, empty by default
+  weights: none
+  tips:
+    - Longer, more detailed prompts noticeably improve output; describe the scene in sequence, including camera movement, lighting and style.
+    - Prompt rewriting is on by default (--rewrite true) and Tencent says turning it off may lower quality. Recommended rewriters are Qwen3-235B-A22B-Thinking-2507 for T2V and Qwen3-VL-235B-A22B-Instruct for I2V, served through a vLLM-compatible API.
+    - English and Chinese prompts are supported.
+    - "Tell the action as a sequence with \"initially\", \"then\", \"next\", \"finally\", as Tencent's rewritten examples do."
+    - Specify camera angle, camera movement, lighting and atmosphere.
+    - "End with a style statement, e.g. \"The overall video presents a cinematic photography realistic style.\""
+    - Tencent points to its official Prompt Handbook and the rewrite system prompts in hyvideo/utils/rewrite/.
+  avoid:
+    - Short one-line prompts when rewriting is disabled.
+    - Dialogue or sound cues; the model card documents no audio output.
+  vocabulary:
+    camera: [static camera, slowly advancing, pulls back and rises, tilts down, moves downward, zooms in slowly, circles around the subject, follows the subject, handheld shaking]
+    framing: [medium shot, medium close-up, macro shot, eye-level angle, low angle, slightly high angle, "bird's-eye view"]
+    optics: [shallow depth of field, bokeh, lens flares]
+
+params:                          # names are generate.py flags
+  resolution: { how: param, name: resolution, values: ["480p", "720p"] }   # --sr (default true) upscales to 1080p
+  aspect_ratio: { how: param, name: aspect_ratio, default: "16:9" }
+  frames: { how: param, name: video_length, default: 121 }
+  steps: { how: param, name: num_inference_steps, default: 50 }   # cfg-distilled model must use 50; 480p I2V step-distilled: 8 or 12
+  # Recommended CFG 6 (distilled: 1) and flow shift 5 at 480p, 9 for 720p T2V, 7 for 720p I2V;
+  # the README gives these values but no flag names for them.
+  negative_prompt: { how: param, name: negative_prompt, default: "" }
+  prompt_expansion: { how: param, name: rewrite, default: true }
+  seed: { how: param, name: seed, default: 123 }
+  start_frame: { how: param, name: image_path }
+  audio: { how: unsupported }
+
+video:
+  durations: [5]
+  fps: 24
+  audio: none
+  camera_control: prompt
+  structure: >
+    One shot of about 5 s (121 frames at 24 fps). Write a long, sequential description: what
+    is seen, what happens in order, how the camera moves, then lighting and style.
+  references: >
+    Image-to-video takes a start image; use the I2V rewriter (a vision-language model) so the
+    prompt is grounded in the image.
+
+strengths:
+  - Open weights at 8.3B, runs on consumer-class GPUs with offloading and caching
+  - Bilingual English/Chinese prompting
+  - Step-distilled 480p I2V for fast drafts
+weaknesses:
+  - No audio
+  - Short clips at 480p/720p native
+  - Quality depends on the external rewrite LLM
+  - Sparse-attention and some distilled/SR weights were still unreleased at last check
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A ginger tabby cat with white paws sits on a weathered wooden windowsill in a small attic
+      room at sunset. Initially it flicks its tail slowly while watching swallows dart over old
+      tiled rooftops; then it turns its head toward the viewer; finally it blinks slowly. The
+      camera is slowly advancing from a medium shot to a medium close-up at eye-level angle.
+      Low golden sunlight backlights its fur with a warm rim, dust drifts through the beam, and
+      the room falls into soft shadow, with shallow depth of field and soft bokeh. The overall
+      video presents a cinematic photography realistic style.
+    params: { resolution: "720p", aspect_ratio: "16:9", negative_prompt: "blurry, distorted, low quality, watermark" }

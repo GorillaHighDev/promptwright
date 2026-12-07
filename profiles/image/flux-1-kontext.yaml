@@ -1,0 +1,97 @@
+id: flux-1-kontext
+name: FLUX.1 Kontext ([pro], [max], [dev])
+short: "FLUX.1 Kontext"
+vendor: Black Forest Labs
+kind: image
+modes: [image-edit, text-to-image]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://docs.bfl.ml/kontext/kontext_image_editing.md
+  - https://docs.bfl.ml/kontext/kontext_overview.md
+  - https://docs.bfl.ai/guides/prompting_unified_reference.md
+  - https://fal.ai/models/fal-ai/flux-pro/kontext
+  - https://fal.ai/models/fal-ai/flux-pro/kontext/max
+  - https://fal.ai/models/fal-ai/flux-kontext/dev
+  - https://replicate.com/black-forest-labs/flux-kontext-pro
+
+# BFL now recommends FLUX.2 / FLUX 3 Image for new projects; Kontext is still widely hosted.
+# Prompts are edit instructions applied to one input image, not scene descriptions.
+match:
+  - "fal-ai/flux-pro/kontext*"
+  - "fal-ai/flux-kontext*"
+  - "black-forest-labs/flux-kontext-*"
+  - "bfl:flux-kontext-*"
+  - "comfyui:flux1-kontext*"
+
+catalog:
+  fal:
+    - fal-ai/flux-pro/kontext
+    - fal-ai/flux-pro/kontext/max
+    - fal-ai/flux-kontext/dev
+  replicate:
+    - black-forest-labs/flux-kontext-pro
+    - black-forest-labs/flux-kontext-max
+    - black-forest-labs/flux-kontext-dev
+
+prompt:
+  style: natural
+  order:
+    - change
+    - target
+    - preserve
+  template: >
+    {Change verb} the {specific target} {to new value}, while maintaining the same {what must stay}.
+  negative: unsupported
+  weights: none
+  text_in_image: >
+    Quote both the old and the new text: Replace 'joy' with 'BFL'. Or, when the old text is
+    obvious: Replace text with 'COOL!!'. Bright colored boxes drawn on the input image can mark
+    which text to move or resize; the model removes the boxes in the output.
+  tips:
+    - Say only what should change; the input image supplies everything else.
+    - Use direct verbs on a named target ("change the car color to red", "remove the object from her face").
+    - "State what must stay: \"while maintaining the same facial features and hairstyle\"."
+    - For several changes in one edit, spell each out explicitly rather than summarising.
+    - Scene changes can be written as a new state of the world ("It's now snowing, everything is covered in snow.").
+    - Edit step by step, feeding each output back in; characters stay consistent across successive edits.
+    - Output keeps the input size (rounded to multiples of 32 on the BFL API) unless aspect_ratio is set.
+  avoid:
+    - "Vague verbs like \"transform the person\" when you mean \"change the clothes\"; broad verbs change identity and composition."
+    - Describing the whole picture again as if generating from scratch.
+    - Leaving identity unprotected when editing people; name the features to keep.
+
+params:
+  input_image: { how: param, name: image_url }               # BFL API: input_image
+  aspect_ratio: { how: param, name: aspect_ratio, values: ["21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16", "9:21"] }
+    # [dev] on fal uses resolution_mode (default match_input) instead
+  seed: { how: param, name: seed }
+  guidance: { how: param, name: guidance_scale, default: 3.5 }   # [dev] on fal default 2.5
+  steps: { how: param, name: num_inference_steps, default: 28 }  # [dev] only, 10-50
+  prompt_expansion: { how: param, name: enhance_prompt, default: false }   # BFL API: prompt_upsampling
+  safety_tolerance: { how: param, name: safety_tolerance, default: 2 }
+  output_format: { how: param, name: output_format, default: jpeg, values: ["jpeg", "png"] }
+
+strengths:
+  - Local edits that keep the rest of the image
+  - Character consistency across chained edits
+  - Text replacement inside photos and signs
+weaknesses:
+  - One input image per request on the hosted endpoints listed here
+  - Broad instructions can drift the subject's identity
+
+examples:
+  - simple: make the car red
+    prompt: >
+      Change the car's paint color to glossy red, while keeping the same car model, angle,
+      background, reflections and lighting.
+    params: {}
+  - simple: put her on a street in Paris
+    prompt: >
+      She is now standing on a cobblestone street in Paris on a sunny afternoon, while
+      maintaining the same facial features, hairstyle, outfit and pose.
+    params: {}
+  - simple: change the sign to say COOL
+    prompt: >
+      Replace 'OPEN' with 'COOL!!' on the shop sign, keeping the same font, color and glow.
+    params: {}

@@ -1,0 +1,117 @@
+id: luma-ray
+name: Luma Ray 3.2
+short: "Luma Ray"
+vendor: Luma AI
+kind: video
+modes: [text-to-video, image-to-video, video-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://docs.agents.lumalabs.ai/guides/video-generation
+  - https://lumalabs.ai/news/introducing-ray-3-2
+  - https://lumalabs.ai/news/ai-camera-movement-prompts
+  - https://fal.ai/models/luma/agent/ray/v3.2/text-to-video
+  - https://fal.ai/models/luma/agent/ray/v3.2/image-to-video
+  - https://replicate.com/luma/ray-3.2
+
+notes: >
+  Ray 3.2 released 2026-06-09, first Ray model with a public API (Luma Agents API, model
+  "ray-3.2"). Luma's announcement mentions clips up to 20 s and up to 16 keyframes in its own
+  product; the API documents 5 s / 10 s and 1-64 keyframes. No audio generation is documented.
+match:
+  - "ray-3.2"                    # Luma Agents API
+  - "luma/agent/ray/v3.2/*"      # fal (text-to-video, image-to-video, video-to-video, reframe)
+  - "luma/ray-3.2*"              # Replicate, AIMLAPI
+
+catalog:
+  fal:
+    - luma/agent/ray/v3.2/text-to-video
+    - luma/agent/ray/v3.2/image-to-video
+    - luma/agent/ray/v3.2/video-to-video
+    - luma/agent/ray/v3.2/reframe
+  replicate:
+    - luma/ray-3.2
+
+prompt:
+  style: natural
+  max_length: 6000
+  order:
+    - camera
+    - scene
+    - action
+    - details
+  template: >
+    {speed word} {camera move} {direction/arc}, {subject and action} in {scene}. {lighting,
+    style and mood details}.
+  negative: unsupported          # no negative field documented
+  weights: none
+  tips:
+    - Put the camera movement first; Luma says models weight the start of the prompt and motion accuracy improves.
+    - "Add speed words (\"slowly\", \"smoothly\", \"gradually\"); without them motion can come out erratic or too fast."
+    - Be specific about subject, motion, camera movement, lighting and pacing.
+    - "Quantify the move where useful (\"Smooth orbit around standing figure, 180-degree arc, eye level\")."
+    - Keep combined moves to subtle pairs (dolly-in with slight tilt, crane-up with pan).
+    - For image-to-video, describe the motion and camera; the image fixes the look.
+    - For exact pacing or camera paths, use keyframes pinned at frame positions (24 fps; 0-120 for 5 s, 0-240 for 10 s).
+  avoid:
+    - Stacking pan + tilt + zoom; Luma says it may produce chaotic results.
+    - Leaving motion speed unspecified for fast-reading scenes.
+  vocabulary:
+    camera: [pan, tilt, dolly forward, dolly back, zoom, tracking shot, aerial tracking shot, crane up, slow crane up, orbit, drone shot, whip pan]
+    speed: [slowly, smoothly, gradually, slow]
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio, values: ["9:16", "3:4", "1:1", "4:3", "16:9", "21:9"] }  # Luma API: omit to let model choose
+  duration: { how: param, name: duration, values: ["5s", "10s"], default: "5s" }
+  resolution: { how: param, name: resolution, values: ["540p", "720p", "1080p"], default: "540p" }  # fal; Luma API adds 360p draft, default 720p
+  loop: { how: param, name: loop, default: false }        # 5 s, SDR, no end frame or keyframes
+  hdr: { how: param, name: hdr, default: false }          # 720p/1080p; EXR export via exr_export
+  start_frame: { how: param, name: image_url }            # Luma API: video.start_frame
+  end_frame: { how: param, name: end_image_url }          # Luma API: video.end_frame
+  keyframes: { how: param, name: "keyframes + keyframe_indexes" }   # 1-64 images; only way to get 10 s from images
+  audio: { how: unsupported }
+  negative_prompt: { how: unsupported }
+
+video:
+  durations: [5, 10]
+  fps: 24
+  audio: none
+  camera_control: prompt
+  structure: >
+    One camera move, stated first with a speed word, then the scene and action. For timed
+    changes over the clip, use keyframes at frame indexes rather than describing many beats.
+  references: >
+    Start frame and/or end frame (interpolates between them), or 1-64 keyframes pinned to frame
+    positions (mutually exclusive with start/end frame and loop). On fal, 10 s from images
+    requires keyframes. A finished generation id can be used as a keyframe to extend forward
+    (start_frame) or backward (end_frame). Separate video-to-video and reframe endpoints exist.
+
+strengths:
+  - Frame-level keyframe control of pacing and camera path
+  - Native HDR with 16-bit EXR export
+  - Seamless loops
+  - Strong camera-move response when the move leads the prompt
+weaknesses:
+  - No generated audio
+  - 10 s cannot be combined with start/end frame, HDR or loop
+  - API durations limited to 5 s or 10 s
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      Slow dolly forward toward a ginger tabby cat on a wooden windowsill at sunset. The cat's
+      tail flicks gently as it watches birds over the rooftops, then it slowly turns toward
+      the camera. Warm golden backlight, soft dust in the air, shallow depth of field, calm and
+      cinematic.
+    params: { aspect_ratio: "16:9", duration: "5s", resolution: "1080p" }
+  - simple: a dancer on a stage
+    prompt: >
+      Smooth orbit around a ballet dancer standing on an empty stage, 180-degree arc, eye
+      level. She rises slowly onto pointe and extends one arm. Single warm spotlight, dark
+      background, soft haze.
+    params: { duration: "5s" }
+  - simple: a looping campfire
+    prompt: >
+      Static close-up of a campfire at night, flames flickering gently, embers drifting
+      slowly upward, logs glowing orange. Dark forest background, warm firelight.
+    params: { loop: true, duration: "5s" }

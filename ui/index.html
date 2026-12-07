@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>
+  // Light unless the person chose otherwise in Settings > Appearance. Set before paint so there is no flash.
+  (() => { const t = localStorage.getItem("pw-theme") || "light";
+    document.documentElement.dataset.theme = t === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t; })();
+</script>
+<title>promptwright</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23131416'/%3E%3Cpath d='M9 9h8.5a5 5 0 0 1 0 10H13v4H9z' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M19 23h5' stroke='%234fb3c8' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<!-- Shell: a tinted frame (top bar) around one white sheet inset 8px from the window's left, right
+     and bottom edges. Inside the sheet, 24px padding and a two-column grid:
+     at 1440: 1440 - 2*8 (inset) - 2*24 (padding) = 1376 = 440 (composer) + 24 (gap) + 912 (results). -->
+<header class="frame-bar">
+  <a class="brand" href="/" aria-label="promptwright home">
+    <svg class="mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--text)"/><path d="M9 9h8.5a5 5 0 0 1 0 10H13v4H9z" fill="none" stroke="var(--surface)" stroke-width="2.6" stroke-linejoin="round"/><path d="M19 23h5" stroke="var(--chart-1)" stroke-width="2.6" stroke-linecap="round"/></svg>
+    <span>promptwright</span>
+  </a>
+  <div class="chips" id="chips" aria-label="Connections" aria-live="polite"></div>
+  <nav class="topnav">
+    <button class="ghost" id="historyBtn" type="button">History</button>
+    <button class="ghost" id="settingsBtn" type="button">Settings</button>
+  </nav>
+</header>
+
+<main class="sheet-main">
+  <div class="title-row">
+    <h1>New request</h1>
+    <p class="subline" id="subline">Checking what's connected…</p>
+  </div>
+
+  <div class="layout first-run" id="layout">
+    <section class="col" aria-label="Request">
+      <div class="panel composer">
+        <label class="field-label" for="request">What do you want?</label>
+        <textarea id="request" rows="4" placeholder="A cozy cabin in a snowy forest at night, warm light in the windows"></textarea>
+
+        <div class="row">
+          <div class="seg" role="radiogroup" aria-label="Kind" id="kindSeg">
+            <button type="button" role="radio" aria-checked="true" data-kind="">Auto</button>
+            <button type="button" role="radio" aria-checked="false" data-kind="image">Image</button>
+            <button type="button" role="radio" aria-checked="false" data-kind="video">Video</button>
+          </div>
+          <label class="select-wrap">
+            <span class="sr">Generator</span>
+            <select id="target"></select>
+          </label>
+        </div>
+
+        <div class="row options">
+          <label class="toggle"><input type="checkbox" id="checkResult" checked><span aria-hidden="true"></span>Check the result and retry if it's off</label>
+          <label class="retries">Retries
+            <select id="retries"><option>0</option><option>1</option><option selected>2</option><option>3</option></select>
+          </label>
+        </div>
+
+        <div class="actions">
+          <span class="kbd-hint">Ctrl + Enter to generate</span>
+          <button type="button" class="secondary" id="translateBtn">Write prompt</button>
+          <button type="button" class="primary" id="generateBtn">Generate</button>
+        </div>
+        <p class="hint" id="hint" role="status"></p>
+      </div>
+
+      <div class="panel translation" id="translation" hidden>
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Prompt for <span id="trTarget"></span></h2>
+          </div>
+          <button type="button" class="secondary small" id="copyBtn">Copy</button>
+        </div>
+        <label class="field-label" for="trPrompt">Prompt</label>
+        <textarea id="trPrompt" rows="7"></textarea>
+        <div id="negWrap">
+          <label class="field-label" for="trNeg">Negative prompt</label>
+          <textarea id="trNeg" rows="2"></textarea>
+        </div>
+        <div class="field-label">Settings</div>
+        <div class="params" id="trParams"></div>
+        <button type="button" class="link" id="addParam">Add a setting</button>
+        <div id="assumeWrap">
+          <div class="field-label">Filled in for you</div>
+          <ul class="assume" id="trAssume"></ul>
+        </div>
+        <p class="notes" id="trNotes"></p>
+      </div>
+    </section>
+
+    <section class="col results" aria-label="Results">
+      <div class="panel log" id="log" hidden>
+        <div class="panel-head">
+          <h2 class="panel-title" id="logTitle" aria-live="polite">Working…</h2>
+          <div class="track" id="track" hidden aria-label="Attempt scores against the pass mark"></div>
+        </div>
+        <details id="logDetails" open>
+          <summary id="logToggle">Steps</summary>
+          <ol id="logList"></ol>
+        </details>
+      </div>
+      <div id="gallery" class="gallery"></div>
+
+      <div class="panel empty" id="empty">
+        <h2 class="panel-title">Start from an example</h2>
+        <p class="muted">Write it the way you'd say it. promptwright rewrites it for the generator you pick, generates it, checks the result against your words and rewrites the prompt if something's missing.</p>
+        <div class="examples" id="examples">
+          <button type="button" class="example" data-kind="image"><span>A red fox curled up asleep in fresh snow at dawn, soft pink light</span><span class="tag">Image</span></button>
+          <button type="button" class="example" data-kind="image"><span>Logo for a bakery called Rise, clean and warm</span><span class="tag">Image</span></button>
+          <button type="button" class="example" data-kind="image"><span>A rainy Tokyo side street at night, neon reflections, shot on film</span><span class="tag">Image</span></button>
+          <button type="button" class="example" data-kind="video"><span>Slow push-in on a lighthouse in a storm, waves breaking over the rocks</span><span class="tag">Video</span></button>
+        </div>
+        <div class="setup" id="setup" hidden>
+          <h3 class="panel-subtitle">Connect a generator to make images</h3>
+          <p class="muted" id="setupText">Without one you still get a prompt to paste anywhere.</p>
+          <div class="setup-actions" id="setupActions"></div>
+        </div>
+        <div class="empty-foot">
+          <span id="emptyFoot"></span>
+          <button type="button" class="secondary small" id="connectMore">Connect more generators</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog id="settings" class="drawer">
+  <form method="dialog" id="settingsForm">
+    <header class="drawer-head"><h2>Settings</h2><button class="ghost" value="cancel" aria-label="Close settings">Close</button></header>
+    <p class="muted">Keys stay on this computer, in <code id="cfgPath">~/.promptwright/config.json</code>. Keys set as environment variables are used automatically and never shown.</p>
+
+    <section class="drawer-section">
+      <h3>Generators</h3>
+      <div class="fields" id="keyFields"></div>
+      <div class="fields">
+        <label>ComfyUI address<input name="comfyui_url" placeholder="http://127.0.0.1:8188"></label>
+        <label>Forge / Automatic1111 address<input name="a1111_url" placeholder="http://127.0.0.1:7860"></label>
+        <label>Extra fal models <small>comma-separated ids</small><input name="fal_models" placeholder="fal-ai/some/model"></label>
+        <label>Extra Replicate models <small>comma-separated</small><input name="replicate_models" placeholder="owner/model"></label>
+      </div>
+    </section>
+
+    <section class="drawer-section">
+      <h3>Writer <small>the language model that writes prompts and checks results</small></h3>
+      <div class="fields" id="llmKeyFields"></div>
+      <div class="fields">
+        <label>Provider
+          <select name="llm"><option value="">Auto: first one with a key</option><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="ollama">Ollama (local)</option></select>
+        </label>
+        <label>Model <small>blank for the provider's default</small><input name="llm_model" placeholder="claude-opus-5-5"></label>
+        <label>Ollama address<input name="ollama_url" placeholder="http://127.0.0.1:11434"></label>
+        <label>Pass score <small>0-10, default 8</small><input name="pass_score" inputmode="numeric" placeholder="8"></label>
+      </div>
+    </section>
+    <section class="drawer-section">
+      <h3>Appearance</h3>
+      <div class="fields">
+        <label>Theme
+          <select id="themeSelect"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my system</option></select>
+        </label>
+      </div>
+    </section>
+    <footer class="drawer-foot"><button class="primary" value="save" id="saveSettings">Save</button></footer>
+  </form>
+</dialog>
+
+<dialog id="history" class="drawer">
+  <header class="drawer-head"><h2>History</h2><form method="dialog"><button class="ghost" aria-label="Close history">Close</button></form></header>
+  <div id="historyList" class="history"></div>
+</dialog>
+
+<template id="attemptTpl">
+  <article class="panel attempt">
+    <div class="media"></div>
+    <div class="attempt-body">
+      <div class="attempt-head">
+        <span class="attempt-n"></span>
+        <span class="score"></span>
+      </div>
+      <ul class="issues"></ul>
+      <details class="sent"><summary>Prompt used</summary><pre></pre></details>
+      <div class="rate">
+        <button type="button" class="icon up" aria-label="This is what I wanted" title="This is what I wanted"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5 7v7H2.5V7zM5 7l2.6-5c1 0 1.9.8 1.7 1.9L8.8 6.5h3.9a1.3 1.3 0 0 1 1.3 1.5l-.9 4.8a1.5 1.5 0 0 1-1.5 1.2H5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="icon down" aria-label="Not what I wanted" title="Not what I wanted"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M11 9V2h2.5v7zM11 9l-2.6 5c-1 0-1.9-.8-1.7-1.9l.5-2.6H3.3A1.3 1.3 0 0 1 2 8l.9-4.8A1.5 1.5 0 0 1 4.4 2H11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
+        <input class="note" placeholder="What was right or wrong? It learns from this" aria-label="Feedback note">
+        <button type="button" class="secondary small send" hidden>Save</button>
+      </div>
+    </div>
+  </article>
+</template>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

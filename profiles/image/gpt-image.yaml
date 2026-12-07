@@ -1,0 +1,134 @@
+id: gpt-image
+name: OpenAI GPT Image (gpt-image-2.6 Flare/Sunburst, 2.5, 2)
+short: "GPT Image"
+vendor: OpenAI
+kind: image
+modes: [text-to-image, image-edit]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://developers.openai.com/api/docs/guides/image-prompting.md
+  - https://developers.openai.com/api/docs/guides/image-generation
+  - https://developers.openai.com/cookbook/examples/multimodal/image-gen-models-prompting-guide.md
+  - https://developers.openai.com/cookbook/examples/multimodal/image-gen-1.5-prompting_guide
+  - https://community.openai.com/t/introducing-gpt-image-2-available-today-in-the-api-and-codex/1379479
+  - https://fal.ai/models/openai/gpt-image-2.6/flare/text-to-image
+  - https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit
+  - https://fal.ai/models/openai/gpt-image-2
+
+# Newest: gpt-image-2.6-flare (smaller, faster; start here) and gpt-image-2.6-sunburst
+# (base model; more detail and precise edits). The model plans before rendering, so plain
+# instructions work; it is prompted like briefing a designer, not with keyword strings.
+match:
+  - "openai/gpt-image-*"
+  - "openai/gpt-image-*/*"
+  - "openai:gpt-image-*"
+  - "fal-ai/gpt-image-*"
+  - "gpt-image-*"
+
+catalog:
+  fal:
+    - openai/gpt-image-2.6/flare/text-to-image
+    - openai/gpt-image-2.6/flare/edit
+    - openai/gpt-image-2.6/sunburst/text-to-image
+    - openai/gpt-image-2.6/sunburst/edit
+    - openai/gpt-image-2
+  replicate:
+    - openai/gpt-image-2.6-flare
+    - openai/gpt-image-2.6-sunburst
+    - openai/gpt-image-2
+  openai:
+    - gpt-image-2.6-flare
+    - gpt-image-2.6-sunburst
+    - gpt-image-2.5-flare
+    - gpt-image-2.5-sunburst
+
+prompt:
+  style: natural          # labelled sections (Scene / Subject / Details / Constraints) for complex briefs
+  max_length: 32000
+  order:
+    - purpose
+    - scene
+    - subject
+    - details
+    - text
+    - constraints
+  template: >
+    {intended use, e.g. product photo for a web shop}. Scene: {setting, lighting, medium}.
+    Subject: {who/what, framing, gaze, interactions}. Details: {materials, colors, camera cues}.
+    Text: "{EXACT WORDS}" in {typography} at {position}. Constraints: {what must not appear or change}.
+  negative: inline
+  weights: none
+  text_in_image: >
+    Strong. Put the exact wording in quotes, state its position and typography, spell unusual
+    words or brand names letter by letter, and ask for no extra text. For small or dense text,
+    raise quality to high (or xhigh/max on 2.6) rather than changing the wording.
+  tips:
+    - State the intended use first (product photo, ad, diagram, UI mockup); it sets composition and polish.
+    - For complex requests, write labelled sections (Scene, Subject, Details, Constraints) instead of one long sentence.
+    - Ask for "photorealistic" explicitly when you want a photo, and name materials, lighting, colors and medium.
+    - Describe people with body framing, scale, gaze and what they hold or touch.
+    - Camera specs are appearance cues, not physics; for wide, night or neon scenes, give scale, atmosphere and colors instead of mood words.
+    - Two separate knobs on 2.5/2.6 - quality (auto, low, medium, high, xhigh, max) controls detail such as texture and small lettering; complexity (low, medium, high; fal calls it reasoning_effort) controls how much it plans the layout. Fix layout problems with complexity, small-text problems with quality.
+    - Use complexity low for targeted edits so surrounding detail stays put.
+    - "Edits: say what to change and what to keep (identity, geometry, layout, lighting, labels). Use \"change only X\" and end with \"Do not change anything else.\""
+    - Edit iteratively, one change per turn, feeding the last output back; restate key constraints if it drifts.
+    - "Multiple references: number each input and give its role (\"Image 1: the model. Image 2: the jacket. Put the jacket from Image 2 on the person in Image 1.\")."
+    - For transparent assets set background to transparent and check the alpha channel.
+    - "2.5/2.6 edits accept a markup layer: a transparent PNG with circles, arrows and notes on top of the first image, same size, not combinable with a mask."
+    - Masks are guidance, not hard boundaries; for pixel-identical regions, composite the approved edit back onto the original.
+  avoid:
+    - Mood words alone for complex scenes ("epic", "vibrant") with no scale, colors or atmosphere.
+    - Concept-art wording for interface mockups; it produces sketches instead of usable screens.
+    - Asking it to draw a checkerboard for transparency; use the background parameter.
+    - Passing input_fidelity on 2.x edits (the guide says to omit it) and output_compression with PNG.
+    - Trusting numbers and labels in generated slides or charts without checking them.
+
+params:
+  size: { how: param, name: image_size, default: landscape_4_3 }
+    # OpenAI API name: size; presets auto, 1024x1024, 1536x1024, 1024x1536; custom multiples
+    # of 16, ratio 1:3 to 3:1, max edge 3840, 655,360-8,294,400 pixels
+  quality: { how: param, name: quality, default: high, values: ["auto", "low", "medium", "high", "xhigh", "max"] }   # xhigh/max on 2.5+ only
+  complexity: { how: param, name: reasoning_effort, default: high, values: ["low", "medium", "high"] }   # OpenAI API name: complexity (2.5+)
+  background: { how: param, name: background, default: auto, values: ["auto", "transparent", "opaque"] }
+  num_images: { how: param, name: num_images, default: 1 }   # OpenAI API: n
+  output_format: { how: param, name: output_format, default: png, values: ["png", "jpeg", "webp", "gif", "svg"] }   # gif/svg on 2.6 (fal)
+  output_compression: { how: param, name: output_compression }   # jpeg/webp only
+  reference_images: { how: param, name: image_urls }   # up to 16 on fal 2.6 edit
+  mask: { how: param, name: mask_url }
+  markup: { how: param, name: markup_image_url }
+  seed: { how: unsupported }
+  negative_prompt: { how: unsupported }
+
+strengths:
+  - Dense, exact typography (posters, infographics, menus, slides)
+  - Follows long, multi-constraint briefs and layouts
+  - Conversational, multi-round editing with references, masks and markup
+  - Transparent backgrounds
+weaknesses:
+  - No seed; results vary between runs
+  - Masked edits may not follow the mask shape exactly
+  - Higher complexity adds latency and can make unrequested changes on edits
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      Photorealistic photo. Scene: a small city apartment at sunset, warm orange light coming
+      through a tall window and falling across a wooden windowsill. Subject: a ginger tabby cat
+      sitting on the sill in profile, looking out at the skyline, fur lit at the edges.
+      Details: natural film-like color, shallow depth of field, soft shadows in the room.
+    params: { image_size: landscape_4_3, quality: high }
+  - simple: menu board for a taco truck with 4 items and prices
+    prompt: >
+      Intended use: a printable menu board for a taco truck. A hand-lettered chalkboard style,
+      portrait. Heading at the top in large chalk capitals: "TACO LOCO". Below, four rows,
+      left-aligned item name and right-aligned price: "Al Pastor - $4", "Carnitas - $4",
+      "Pollo Asado - $3.50", "Veggie - $3". Small chalk drawings of a chili and a lime in the
+      corners. No other text.
+    params: { image_size: portrait_4_3, quality: high, reasoning_effort: high }
+  - simple: remove the person in the background (edit)
+    prompt: >
+      Remove the person walking in the background behind the couple. Fill the space with the
+      same street and storefronts. Do not change anything else: keep the couple, their faces,
+      the lighting and the colors exactly as they are.
+    params: { reasoning_effort: low }

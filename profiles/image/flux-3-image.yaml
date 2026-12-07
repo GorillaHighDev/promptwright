@@ -1,0 +1,121 @@
+id: flux-3-image
+name: FLUX 3 Image / FLUX 3.1 Image
+short: "FLUX 3"
+vendor: Black Forest Labs
+kind: image
+modes: [text-to-image, image-edit]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://docs.bfl.ml/guides/prompting_summary.md
+  - https://docs.bfl.ml/guides/prompting_unified_basics.md
+  - https://docs.bfl.ml/guides/prompting_unified_reference.md
+  - https://docs.bfl.ml/guides/prompting_layout.md
+  - https://docs.bfl.ml/guides/prompting_editing_single_reference.md
+  - https://docs.bfl.ai/flux_3/flux3_image_generate.md
+  - https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image
+  - https://fal.ai/models/blackforestlabs/flux-3.1/edit-image
+  - https://fal.ai/models/blackforestlabs/flux-3/klein/text-to-image
+  - https://replicate.com/black-forest-labs/flux-3-image
+  - https://the-decoder.com/black-forest-labs-launches-flux-3-image-with-multi-step-editing-that-leaves-the-rest-of-your-picture-alone/
+  - https://letsdatascience.com/news/black-forest-labs-releases-flux-31-image-with-3-second-gener-d24f9b7c
+
+# FLUX 3 Image launched 2026-10-01; FLUX 3.1 Image (faster, same prompting) 2026-12-03.
+# FLUX.2 and FLUX.1 are prompted differently and have their own profiles.
+match:
+  - "blackforestlabs/flux-3/text-to-image"
+  - "blackforestlabs/flux-3/edit-image"
+  - "blackforestlabs/flux-3.1/*"
+  - "blackforestlabs/flux-3/klein/*"
+  - "black-forest-labs/flux-3-image*"
+  - "bfl:flux-3-image*"
+
+catalog:
+  fal:
+    - blackforestlabs/flux-3.1/text-to-image
+    - blackforestlabs/flux-3.1/edit-image
+    - blackforestlabs/flux-3.1/fast/text-to-image
+    - blackforestlabs/flux-3/klein/text-to-image
+  replicate:
+    - black-forest-labs/flux-3-image
+
+prompt:
+  style: natural
+  order:
+    - medium
+    - subject
+    - position
+    - setting
+    - lighting
+    - color
+    - text
+  template: >
+    {medium/style} of {subject} {action/position} in {setting}. {lighting}. {color palette}.
+    {text: "EXACT WORDS" and where/how it appears}.
+  negative: unsupported
+  weights: none
+  text_in_image: >
+    Quote the exact words and describe the type: placement, weight, case, color, alignment,
+    e.g. 'Below the scene, bold serif typography reads "OPEN LATE"'. Use \n inside the quotes
+    for a line break. Other scripts work when quoted directly ('The text reads "東京"').
+  tips:
+    - Short prompts work; the model expands them into a detailed caption before generating. Add detail only for what you need to control (positions, light, text).
+    - Lead with the medium and style ("A two-color risograph illustration of ..."), then subjects and their positions, then light, color and background.
+    - Use full sentences to state relationships (who holds what, where the light comes from).
+    - Use hex codes tied to a specific object for exact colors ("the umbrella in #E01075").
+    - "For exact placement, append a layout: a caption that cites each element as <id>, then a JSON array of {\"id\", \"bbox\", \"desc\"} rows. On the BFL API bbox is [y1, x1, y2, x2] on a 0-1000 grid (y first)."
+    - On fal the layout goes in the separate bounding_boxes param (fractions, origin top-left) and the prompt names boxes by label, e.g. "A red fox <fox> sits under a red umbrella <umbrella>".
+    - Set aspect_ratio to the frame you drew the boxes for; boxes are relative to each axis.
+    - "Editing: name one unambiguous target, state the change and the new value, then list what stays (\"Keep the rest of the image unchanged\", \"Change nothing else\")."
+    - Refer to reference images by position ("image 1", "image 2") and give each a role ("the jacket from image 2 on the man in image 1"). Up to 10 references.
+    - There is no seed or guidance, so the same prompt varies between runs; compare several outputs before judging a wording change.
+    - Use resolution 1k for drafts and 2k/4k for finals.
+  avoid:
+    - Negative phrasing ("no blur"); there is no negative prompt. Describe the wanted result ("sharp focus throughout").
+    - Praise words that name nothing visible ("beautiful", "iconic", "masterpiece", "8k").
+    - Vague edits ("make it better", "fix the image"); name the change and the defect.
+    - Sending fields from older BFL endpoints (seed, guidance, input_image, mode, negative_prompt, prompt_upsampling) to the BFL API; unknown fields return HTTP 422.
+    - Mismatched ids between the caption <id> tokens and the layout rows; misplaced elements usually mean the token, the y/x order or the box size is wrong.
+  vocabulary:
+    style: [risograph, two-color risograph, editorial photograph, studio portrait, flat vector illustration]
+    lighting: [soft window light, golden hour, rim light, overcast diffuse light]
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio, default: auto, values: ["auto", "21:9", "2:1", "16:9", "3:2", "7:5", "4:3", "5:4", "1:1", "4:5", "3:4", "5:7", "2:3", "9:16", "1:2"] }
+  resolution: { how: param, name: resolution, default: 1k, values: ["1k", "2k", "4k"] }
+  reference_images: { how: param, name: image_urls }        # BFL API name: images (2-10, each 256px-16MP)
+  layout: { how: param, name: bounding_boxes }               # BFL API: inline in the prompt
+  prompt_expansion: { how: param, name: enable_prompt_expansion, default: false }   # klein on fal defaults true
+  safety_tolerance: { how: param, name: safety_tolerance, default: 2 }
+  output_format: { how: param, name: output_format, default: jpeg, values: ["jpeg", "png"] }
+  seed: { how: unsupported }        # klein variant on fal does take seed
+  guidance: { how: unsupported }
+
+strengths:
+  - Local edits that leave the rest of the image unchanged across many steps
+  - Exact layout control with bounding boxes
+  - Native 2K and 4K output
+  - Text rendering, including non-Latin scripts
+  - Up to 10 reference images combined in one result
+weaknesses:
+  - No seed on the main API, so results are not reproducible
+  - Layout prompts fail quietly when ids or coordinate order are wrong
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A warm editorial photograph of a ginger tabby cat curled on a wooden windowsill, looking
+      out at a city skyline at sunset. Low orange sunlight comes through the glass from the
+      left and rims the cat's fur; the room behind is in soft shadow.
+    params: { aspect_ratio: "4:3", resolution: "2k" }
+  - simple: poster for a jazz night called Blue Hour, Friday 9pm
+    prompt: >
+      A two-color risograph poster in deep blue #1D3A8A and warm orange #F28C28 of a saxophone
+      player silhouetted against a large setting sun. At the top, bold condensed sans-serif
+      capitals read "BLUE HOUR". At the bottom, small centered type reads "FRIDAY · 9PM".
+    params: { aspect_ratio: "2:3" }
+  - simple: make her jacket blue (edit)
+    prompt: >
+      Change the woman's red jacket in image 1 to cobalt blue #0047AB. Keep her pose, face,
+      hair, the background and the lighting exactly the same. Change nothing else.
+    params: { aspect_ratio: auto }

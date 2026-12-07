@@ -1,0 +1,114 @@
+id: midjourney
+name: Midjourney V8.2 (also V8.1, V7, Niji 8)
+short: "Midjourney"
+vendor: Midjourney
+kind: image
+modes: [text-to-image, image-edit]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://docs.midjourney.com/docs/parameter-list
+  - https://docs.midjourney.com/docs/models
+  - https://blakecrosley.com/en/guides/midjourney
+  - https://blakecrosley.com/blog/midjourney-v8-prompting
+  - https://wavespeed.ai/blog/posts/what-is-midjourney-v8-features-pricing-how-to-use-2026
+  - https://medium.com/@inchristiely/midjourney-v8-2-is-now-the-default-five-things-that-changed-30c8dffcc492
+
+# No official API: promptwright outputs one line to paste into the Midjourney web app or
+# Discord. Every setting is a --parameter appended to the end of the prompt text.
+# V8.2 is the default since 2026-07-24; Niji 8 (--niji 8) since 2026-11-24.
+# docs.midjourney.com blocked automated fetches (403); parameter facts come from a guide that
+# quotes the official docs. Check against the official parameter list before relying on them.
+match:
+  - "midjourney"
+  - "midjourney:*"
+
+catalog: {}
+  # none: Midjourney has no API on fal, Replicate or OpenAI
+
+prompt:
+  style: natural
+  order:
+    - subject
+    - details
+    - context
+    - style
+    - technical
+    - parameters
+  template: >
+    {subject}, {details}, {setting/context}, {style}, {light/camera} --ar {w:h} --s {stylize} {--raw} {--no x}
+  negative: inline        # via the --no parameter at the end, not words in the prompt
+  weights: none           # :: multi-prompt weights are not supported on V8
+  text_in_image: >
+    Put the words to render in double quotation marks inside the prompt, e.g.
+    'a vintage tin sign that says "OPEN 24 HOURS"'.
+  tips:
+    - Write clear descriptive phrases or sentences of what you want to see; avoid long lists of instructions.
+    - Use precise words and numbers ("three cats", not "cats").
+    - Order - subject first, then details, context, style, technical terms, parameters last.
+    - Short prompts work well; V8 also follows longer, more specific prompts (very long ones are shortened automatically).
+    - Describe what you want, and put exclusions in --no ("--no text, people") rather than in the prompt body.
+    - Add --raw to reduce Midjourney's default flair; raise --s (stylize) to give it more artistic freedom.
+    - Use --chaos (0-100) for varied grids while exploring, --weird for unusual results.
+    - "Style references: --sref <image URL | code | random> with --sw 0-1000 (default 100); personalization: --p."
+    - On V8.1/V8.2 use the Edit model (--edit <image URLs>) for image edits and object references instead of V7's --oref.
+    - --hd renders native 2K (aspect ratio then max 4:1); --draft (web) gives a quick 24-image grid.
+    - "--seed reproduces about 99% on V8, not exactly."
+    - For anime/illustration use --niji 8 instead of --v.
+  avoid:
+    - "\"no X\" or \"without X\" in the prompt body; use --no."
+    - "V7-only params on V8: --q, --oref/--ow, --cref/--cw, and :: multi-prompt weights."
+    - Decimal aspect ratios (use whole numbers like 3:2, not 1.5:1).
+    - Long lists of instructions; they confuse the result.
+  vocabulary:
+    camera: [close-up portrait, wide shot, aerial view, macro, shallow depth of field, 35mm film]
+    lighting: [golden hour, soft window light, overcast, neon glow, rim light]
+    style: [editorial photography, watercolor, risograph print, oil painting, isometric]
+
+params:
+  aspect_ratio: { how: in_prompt, name: "--ar", default: "1:1" }          # whole numbers; up to 14:1, 4:1 with --hd
+  stylize: { how: in_prompt, name: "--s", default: 100 }                  # 0-1000
+  chaos: { how: in_prompt, name: "--chaos", default: 0 }                  # 0-100
+  weird: { how: in_prompt, name: "--weird", default: 0 }                  # 0-3000
+  negative: { how: in_prompt, name: "--no" }
+  raw: { how: in_prompt, name: "--raw" }                                  # replaces --style raw
+  version: { how: in_prompt, name: "--v", values: ["8.2", "8.1", "7"] }
+  niji: { how: in_prompt, name: "--niji", values: ["8", "7"] }
+  seed: { how: in_prompt, name: "--seed" }
+  tile: { how: in_prompt, name: "--tile" }
+  style_reference: { how: in_prompt, name: "--sref" }
+  style_weight: { how: in_prompt, name: "--sw", default: 100 }            # 0-1000
+  image_weight: { how: in_prompt, name: "--iw", default: 1 }              # 0-3
+  experimental: { how: in_prompt, name: "--exp", default: 0 }             # 0-100; try 5, 10, 25, 50, 100
+  personalize: { how: in_prompt, name: "--p" }
+  hd: { how: in_prompt, name: "--hd" }
+  draft: { how: in_prompt, name: "--draft" }
+  edit: { how: in_prompt, name: "--edit" }                                # V8.1/V8.2, followed by image URLs
+  quality: { how: in_prompt, name: "--q", values: [1, 2, 4] }             # V7 only
+
+strengths:
+  - Strong default aesthetics and composition from short prompts
+  - Style references, codes and personalization for a consistent look
+  - Fast iteration (draft grids, variations)
+weaknesses:
+  - No official API; output must be pasted by the user
+  - Seeds are not exactly reproducible on V8
+  - Parameter support changes between versions
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A ginger tabby cat sitting on a wooden windowsill, looking out at a city skyline at
+      sunset, warm golden light through the glass, cozy apartment in soft shadow, 35mm film
+      photo --ar 4:3 --raw --v 8.2
+    params: {}
+  - simple: vintage diner sign that says open 24 hours
+    prompt: >
+      A vintage red and cream enamel diner sign that says "OPEN 24 HOURS", mounted on a brick
+      wall at night, glowing neon tubes, light rain --ar 3:2 --s 250 --no people
+    params: {}
+  - simple: anime girl reading in a library
+    prompt: >
+      A girl with long silver hair reading a book in a quiet old library, warm afternoon light
+      through tall windows, dust in the air --ar 2:3 --niji 8
+    params: {}

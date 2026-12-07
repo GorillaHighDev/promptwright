@@ -1,0 +1,108 @@
+id: qwen-image
+name: Qwen-Image (3.0 API; open-weight 2512, Edit 2511/2509, original)
+short: "Qwen-Image"
+vendor: Alibaba (Qwen)
+kind: image
+modes: [text-to-image, image-edit]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://www.alibabacloud.com/blog/603385
+  - https://the-decoder.com/alibabas-qwen-image-3-0-renders-full-infographic-grids-and-readable-ten-pixel-text-in-a-single-pass/
+  - https://huggingface.co/Qwen/Qwen-Image
+  - https://huggingface.co/Qwen/Qwen-Image-2512
+  - https://fal.ai/models/alibaba/qwen-image-3/text-to-image
+  - https://fal.ai/models/alibaba/qwen-image-3/edit
+  - https://fal.ai/models/fal-ai/qwen-image-2512
+  - https://fal.ai/models/fal-ai/qwen-image-edit-2511
+
+# Qwen-Image-3.0 (July 2026) is API-only, no open weights; reads up to ~4.5k tokens and
+# renders text in 12 languages, down to very small sizes. The open-weight line (Qwen-Image,
+# 2512, Edit 2509/2511) runs locally with true CFG and a negative prompt.
+match:
+  - "alibaba/qwen-image-3*"
+  - "fal-ai/qwen-image*"
+  - "qwen/qwen-image*"
+  - "comfyui:qwen_image*"
+  - "comfyui:qwen-image*"
+
+catalog:
+  fal:
+    - alibaba/qwen-image-3/text-to-image
+    - alibaba/qwen-image-3/edit
+    - fal-ai/qwen-image-2512
+    - fal-ai/qwen-image-edit-2511
+  replicate:
+    - qwen/qwen-image-2512
+    - qwen/qwen-image-edit-2511
+    - qwen/qwen-image
+
+prompt:
+  style: natural
+  max_length: 5000         # Qwen-Image 3 on fal; Alibaba quotes ~4.5k tokens
+  order:
+    - subject
+    - setting
+    - text
+    - layout
+    - lighting
+    - style
+  template: >
+    {subject and action}, {setting}. {text: 'the sign reads "EXACT WORDS"' with font, color
+    and position}. {layout/composition}. {lighting}. {style/realism details}.
+  negative: param          # negative_prompt; max 500 chars on Qwen-Image 3
+  weights: none
+  text_in_image: >
+    A core strength, especially Chinese and mixed Chinese/English. Put the exact text in
+    quotation marks and give layout, colors and font. Qwen-Image 3 handles dense multi-panel
+    layouts (infographics, UI mockups, menus) when each region's content and text is spelled
+    out.
+  tips:
+    - Write long, explicit descriptions; Qwen-Image 3 accepts very long prompts and uses them for dense layouts - describe each panel or region with its content, text and position.
+    - Chinese prompts and Chinese text are first-class; prompt in Chinese when the image's text is Chinese.
+    - "Open-weight models: the official quick start appends a 'positive magic' suffix - English \", Ultra HD, 4K, cinematic composition.\" or Chinese \", 超清，4K，电影级构图.\""
+    - "Open-weight models: true_cfg_scale 4.0, 50 steps (fal default 28 steps, guidance 4); use one of the native sizes 1328x1328, 1664x928, 928x1664, 1472x1104, 1104x1472, 1584x1056, 1056x1584."
+    - To fight the "AI look" on 2512, specify realism details (skin texture, natural imperfections, real lighting) and use a negative prompt such as the official one (low resolution, deformed limbs/fingers, oversaturated, waxy, overly smooth, AI look, messy composition, blurry or distorted text).
+    - Qwen-Image 3 rewrites prompts by default (enable_prompt_expansion); turn it off when your prompt is already a complete brief or text must stay verbatim.
+    - "Edits (Qwen-Image 3 edit): 1-3 images, referenced in the prompt as 'image 1', 'image 2', 'image 3' in upload order; state what changes and which features (face, identity) must stay."
+  avoid:
+    - Short keyword prompts for layout-heavy work; the model needs the layout spelled out.
+    - Unquoted text you need rendered exactly.
+    - Arbitrary sizes on open weights; stick to the native resolutions.
+
+params:
+  size: { how: param, name: image_size, default: square_hd }   # Qwen-Image 3 - 512x512 to 2048x2048 total pixels
+  negative_prompt: { how: param, name: negative_prompt, default: "" }
+  prompt_expansion: { how: param, name: enable_prompt_expansion, default: true }   # Qwen-Image 3 only
+  seed: { how: param, name: seed }
+  steps: { how: param, name: num_inference_steps, default: 28 }   # open weights; official example 50
+  guidance: { how: param, name: guidance_scale, default: 4 }       # open weights; diffusers name true_cfg_scale
+  reference_images: { how: param, name: image_urls }               # edit, 1-3 on Qwen-Image 3
+  num_images: { how: param, name: num_images, default: 1 }
+  output_format: { how: param, name: output_format, default: png, values: ["jpeg", "png", "webp"] }
+
+strengths:
+  - Text rendering in Chinese and English (12 languages on 3.0), including small text
+  - Dense layouts in one pass (infographics, UI, posters)
+  - Open weights for 2512 and Edit models with a LoRA ecosystem
+weaknesses:
+  - An "AI look" (waxy, over-smooth faces) on open-weight models unless countered
+  - Qwen-Image 3 has no open weights and was invite-only at launch
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A ginger tabby cat sitting on a wooden windowsill, looking out at a city skyline at
+      sunset, warm golden light through the glass catching individual hairs of its fur,
+      apartment interior in soft shadow, natural colors, realistic photo, Ultra HD, 4K,
+      cinematic composition.
+    params:
+      image_size: { width: 1472, height: 1104 }
+      negative_prompt: "low resolution, oversaturated, waxy, overly smooth, AI look, messy composition"
+  - simple: a bilingual tea shop sign
+    prompt: >
+      A small traditional tea shop storefront at dusk. Above the door, a dark wooden plaque
+      with gold calligraphy that reads "清风茶馆", and below it a smaller line in white
+      sans-serif that reads "QINGFENG TEA HOUSE". Paper lanterns glow on both sides, warm
+      light spills onto a stone street. Realistic photo.
+    params: { image_size: landscape_4_3 }

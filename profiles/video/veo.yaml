@@ -1,0 +1,144 @@
+id: veo
+name: Veo 3.1 (Generate, Fast, Lite)
+short: "Veo 3.1"
+vendor: Google
+kind: video
+modes: [text-to-video, image-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-veo-3-1
+  - https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate
+  - https://aistudio.google.com/docs/video
+  - https://fal.ai/models/fal-ai/veo3.1
+  - https://fal.ai/models/fal-ai/veo3.1/first-last-frame-to-video
+  - https://fal.ai/models/fal-ai/veo3.1/reference-to-video
+  - https://replicate.com/google/veo-3.1
+  - https://docs.dev.runwayml.com/guides/models/
+
+notes: >
+  Veo 3.1 preview ids were shut down in the Gemini API on 2026-10-22; Google now points the
+  Gemini API at Gemini Omni Flash (see gemini-omni.yaml). Veo 3.1 stays GA on Google Cloud
+  (Gemini Enterprise Agent Platform, ex-Vertex AI) with retirement "May 4, 2027 or later", and
+  on fal, Replicate and the Runway API. Prompt language is English.
+match:
+  - "veo-3.1-*"                  # Google Cloud: veo-3.1-generate-001, veo-3.1-fast-generate-001, veo-3.1-lite-generate-001
+  - "fal-ai/veo3.1*"
+  - "google/veo-3.1*"            # Replicate
+  - "veo3.1*"                    # Runway API: veo3.1, veo3.1_fast
+
+catalog:
+  fal:
+    - fal-ai/veo3.1
+    - fal-ai/veo3.1/image-to-video
+    - fal-ai/veo3.1/first-last-frame-to-video
+    - fal-ai/veo3.1/reference-to-video
+    - fal-ai/veo3.1/fast
+    - fal-ai/veo3.1/fast/image-to-video
+  replicate:
+    - google/veo-3.1
+    - google/veo-3.1-fast
+    - google/veo-3.1-lite
+
+prompt:
+  style: natural
+  max_length: 20000              # fal schema limit; Google publishes no character limit
+  order:
+    - cinematography
+    - subject
+    - action
+    - context
+    - style
+    - audio
+  template: >
+    {shot size and camera move}, {subject}, {action}, in {context/setting}. {lighting and
+    style/ambiance}. {Character} says, "{line}". SFX: {sound effect}. Ambient noise: {ambience}.
+  negative: param                # negative_prompt / negativePrompt; Google advises phrasing exclusions positively
+  weights: none
+  text_in_image: >
+    Not addressed in Google's Veo 3.1 guide; keep any on-screen text short and quoted.
+  tips:
+    - "Google's formula: [Cinematography] + [Subject] + [Action] + [Context] + [Style & Ambiance]. Put the camera work first."
+    - "Dialogue goes in quotation marks after a speaker and verb: A woman says, \"We have to leave now.\""
+    - "Label sound effects with \"SFX:\" and background sound with \"Ambient noise:\"; Google's examples also add \"Emotion:\" lines."
+    - "For several shots in one 8 s clip, use timestamp blocks: [00:00-00:02] shot one... [00:02-00:04] reverse shot..."
+    - Describe exclusions as a positive state ("a desolate landscape with no buildings or roads") rather than "no man-made structures".
+    - Name film stock or era for look ("shot as if on 1980s color film, slightly grainy").
+    - With reference images (Ingredients to Video), say which image is which ("Using the provided images for the detective, the woman, and the office setting...").
+    - For first+last frame, describe the transition between the two frames and the audio, not the frames themselves.
+    - Keep dialogue short enough to be spoken inside 4-8 s.
+  avoid:
+    - Plain "no X" negation inside the prompt.
+    - More action than 8 seconds can hold.
+    - Non-English prompts (only English is listed as supported).
+  vocabulary:
+    camera: [dolly shot, tracking shot, crane shot, aerial view, slow pan, POV shot, reverse shot, high-angle crane shot]
+    framing: [wide shot, medium shot, close-up, extreme close-up, low angle, two-shot]
+    lens: [shallow depth of field, wide-angle lens, soft focus, macro lens, deep focus]
+    style: [cinematic, moody, epic fantasy style, retro aesthetic, "shot as if on 1980s color film, slightly grainy"]
+    audio: ["SFX:", "Ambient noise:", "Emotion:", quoted dialogue]
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio, values: ["16:9", "9:16"], default: "16:9" }
+  duration: { how: param, name: duration, values: ["4s", "6s", "8s"], default: "8s" }   # Google: durationSeconds 4/6/8
+  resolution: { how: param, name: resolution, values: ["720p", "1080p", "4k"], default: "720p" }  # 4K on Generate only
+  audio: { how: param, name: generate_audio, default: true }
+  negative_prompt: { how: param, name: negative_prompt }
+  seed: { how: param, name: seed }
+  start_frame: { how: param, name: image_url }            # fal image-to-video
+  first_last_frame: { how: param, name: "first_frame_url + last_frame_url" }   # fal first-last-frame-to-video
+  reference_images: { how: param, name: image_urls }      # fal reference-to-video; Generate and Fast only, 8 s only
+  safety_tolerance: { how: param, name: safety_tolerance, default: "4" }        # fal only, 1-6
+  auto_fix: { how: param, name: auto_fix }                # fal only: rewrites prompts that fail policy
+
+video:
+  durations: [4, 6, 8]
+  fps: 24
+  audio: prompted
+  camera_control: prompt
+  structure: >
+    One 4-8 s clip. Either a single shot with one camera move, or a short shot list with
+    [00:00-00:02]-style timestamp blocks, each naming shot type, subject and action.
+    Audio lines (dialogue in quotes, SFX:, Ambient noise:) go after the visual description.
+  references: >
+    Image-to-video uses the image as the first frame; first+last frame interpolates between two
+    images (describe the transition). Ingredients to Video (reference-to-video) takes reference
+    images of characters, objects and settings for consistency; refer to them in the prompt by
+    role. Lite does not support reference images. Video extension is supported on all three.
+
+strengths:
+  - Native synchronized audio with dialogue, SFX and ambience from the prompt
+  - Strong response to film vocabulary and shot-list prompts
+  - Up to 4K output on the full model; up to 4 outputs per request on Google Cloud
+weaknesses:
+  - Max 8 s per clip; reference-image mode is 8 s only
+  - Only 16:9 and 9:16
+  - Preview ids gone from the Gemini API; Google Cloud, fal, Replicate or Runway needed
+  - Add/remove-object editing falls back to Veo 2 and produces no audio
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      Slow dolly-in, medium close-up: a ginger tabby cat sits on a wooden windowsill, tail
+      flicking, then turns its head toward the glass as the sun sinks behind rooftops. Warm
+      golden-hour light through the window, dust motes in the air, shallow depth of field,
+      cozy and quiet. SFX: a soft purr and the faint tick of a wall clock. Ambient noise:
+      distant city traffic and birds settling for the evening.
+    params: { aspect_ratio: "16:9", duration: "8s" }
+  - simple: a detective tells a woman she shouldn't have come
+    prompt: >
+      Medium shot, low key lighting: a weary detective in a rumpled trench coat sits behind a
+      cluttered desk in a 1940s office, rain streaking the window behind him. He looks up at a
+      woman in the doorway and says in a tired voice, "You shouldn't have come here." Film noir
+      style, black-and-white, hard shadows from venetian blinds. SFX: rain tapping the glass.
+      Ambient noise: a ceiling fan humming.
+    params: { duration: "8s", generate_audio: true }
+  - simple: explorer finds a hidden temple
+    prompt: >
+      [00:00-00:02] Medium shot from behind a young explorer pushing through jungle vines.
+      [00:02-00:04] Reverse shot of her face, eyes widening in wonder.
+      [00:04-00:06] Tracking shot following her into a clearing.
+      [00:06-00:08] Wide, high-angle crane shot revealing a moss-covered stone temple.
+      Soft morning light through the canopy, epic adventure style. Emotion: wonder and reverence.
+      SFX: vines snapping, footsteps on wet leaves. Ambient noise: birdsong and dripping water.
+    params: { duration: "8s", aspect_ratio: "16:9" }

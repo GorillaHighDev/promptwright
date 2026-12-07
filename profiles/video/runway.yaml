@@ -1,0 +1,120 @@
+id: runway
+name: Runway Gen-4.5
+short: "Runway"
+vendor: Runway
+kind: video
+modes: [text-to-video, image-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://docs.dev.runwayml.com/guides/models/
+  - https://docs.dev.runwayml.com/api/
+  - https://academy.runwayml.com/prompt-guide
+  - https://runway.com/resources/ai-camera-prompts
+  - https://help.runwayml.com/hc/en-us/articles/48324313115155-Image-to-Video-Prompting-Guide
+  - https://replicate.com/runwayml/gen-4.5
+
+notes: >
+  Gen-4.5 (API id gen4.5, on the API since 2026-02-10) is Runway's newest own generation
+  model; no Gen-5 found. Aleph 2.0 (aleph2) is Runway's video-editing model and is not covered.
+  The Runway API also resells Veo, Kling, Seedance, MiniMax, Wan and Gemini Omni; those ids
+  are matched by their own profiles. Gen-4.5 on the API has no audio parameter.
+match:
+  - "gen4.5"                     # Runway API
+  - "runwayml/gen-4.5*"          # Replicate
+  - "runway/gen-4.5*"            # OpenRouter
+
+catalog:
+  # not on fal
+  replicate:
+    - runwayml/gen-4.5
+
+prompt:
+  style: natural
+  max_length: 1000               # promptText, counted in UTF-16 code units
+  order:
+    - camera
+    - subject
+    - action
+    - environment
+    - details
+  template: >
+    {shot size}, {angle}, {camera move with direction and speed}, on {subject} {action} in
+    {environment}. {lens/look}. {lighting and mood}. {what the shot reveals}.
+  negative: unsupported          # no field; Runway says describe what you want, not what to avoid
+  weights: none
+  tips:
+    - "Text to video order: camera, then subject and action, then environment, then supporting details. Clarity matters more than strict structure."
+    - Cover both what is seen (subject, environment, lighting, framing, style) and how it moves (subject action, environmental motion, camera motion, speed and direction).
+    - "Attach a speed or duration to every camera move (\"slow dolly push-in over 4 seconds\")."
+    - "Sequence events in plain order (\"X happens, then Y, finally Z\") or with rough timestamps like [00:01]; make sure they fit the duration."
+    - "Add \"Continuous, seamless shot.\" to reduce unwanted cuts."
+    - "Define the subject-camera relationship with a verb: \"follows\", \"matching her pace\"."
+    - Describe what comes into view at each phase of a move instead of stacking movement verbs.
+    - "For a locked camera say so plainly (\"The camera is entirely motionless for the duration of the scene, with movement only occurring from the subject.\") and give the scene some motion to put energy into."
+    - "Image to video: describe motion, camera work and timing; check the image's own motion cues (blur, dust) don't contradict the prompt."
+    - Start simple and add one element at a time.
+  avoid:
+    - Negative phrasing ("no people"); describe the wanted state instead.
+    - Abstract concepts instead of observable details.
+    - Contradictory instructions.
+    - Very long multi-paragraph prompts; they over-constrain and look unnatural.
+    - Several camera moves in one clip; if it drifts or warps, cut back to one move.
+  vocabulary:
+    camera: [dolly in, push-in, dolly out, pull-back, pan left, pan right, whip pan, tilt up, tilt down, truck left, truck right, pedestal up, pedestal down, orbit, arc, crane up, drone rise, crash zoom, zoom out, handheld, steadicam, gimbal, locked-off static]
+    angle: [eye-level, low angle, high angle, over the shoulder, POV, top-down, aerial, bird's eye, worm's eye, Dutch angle]
+    framing: [extreme close-up, macro, close-up, medium, full, wide, establishing, extreme wide]
+    focus: [deep focus, shallow focus, soft focus, rack focus]
+
+params:
+  aspect_ratio: { how: param, name: ratio, values: ["1280:720", "720:1280"] }   # text_to_video
+    # image_to_video also: "1104:832", "960:960", "832:1104", "1584:672"
+  duration: { how: param, name: duration }                # integer 2-10 s, required on the API
+  seed: { how: param, name: seed }                        # 0-4294967295
+  start_frame: { how: param, name: promptImage }          # position "first" only
+  audio: { how: unsupported }
+  negative_prompt: { how: unsupported }
+
+video:
+  durations: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+  audio: none
+  camera_control: prompt
+  structure: >
+    One shot per clip works best. Order camera, subject/action, environment. Sequence beats
+    with "then" or rough [00:01] timestamps and keep them within the chosen duration. Generate
+    the next beat as a separate clip rather than packing several moves into one.
+  references: >
+    Image-to-video takes one image as the first frame (position "first"); no end frame on the
+    API. The prompt should describe motion and camera, not restate the image.
+
+strengths:
+  - Follows detailed, sequenced camera direction in one prompt
+  - Responds to a wide camera vocabulary including whip pans and crash zooms
+weaknesses:
+  - No native audio
+  - 10 s maximum; 1,000-character prompt cap
+  - Static and wide establishing shots tend to drift
+  - Stacked camera moves can warp or drift
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      Medium close-up, eye level, slow dolly push-in over 5 seconds, on a ginger tabby cat
+      sitting on a wooden windowsill, tail flicking, turning its head to watch the sun sink
+      behind the rooftops. Warm golden-hour backlight, dust drifting in the air, shallow depth
+      of field. Continuous, seamless shot.
+    params: { ratio: "1280:720", duration: 5 }
+  - simple: a detective lighting a cigarette in the rain
+    prompt: >
+      Medium close-up, low angle, slow dolly push-in over 4 seconds, on a detective in a wet
+      fedora lighting a cigarette under a flickering streetlamp in the rain. The flame briefly
+      lights his face, then he exhales smoke. Cold blue night light, neon reflections on wet
+      asphalt, film noir mood.
+    params: { duration: 6 }
+  - simple: a dancer in an empty studio, camera locked
+    prompt: >
+      Wide shot, locked-off camera. The camera is entirely motionless for the duration of the
+      scene, with movement only occurring from the subject. A dancer in grey practice clothes
+      spins across an empty wooden studio floor, then stops and catches her breath. Soft
+      window light, dust in the light beams.
+    params: { duration: 8 }

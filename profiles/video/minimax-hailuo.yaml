@@ -1,0 +1,143 @@
+id: minimax-hailuo
+name: MiniMax H3 (Hailuo 3), H3 Max
+short: "Hailuo"
+vendor: MiniMax
+kind: video
+modes: [text-to-video, image-to-video, video-to-video]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md
+  - https://huggingface.co/MiniMaxAI/MiniMax-H3
+  - https://docs.comfy.org/tutorials/video/minimax/minimax-h3-prompt-guide
+  - https://fal.ai/models/minimax/h3/text-to-video
+  - https://fal.ai/models/minimax/h3-max/text-to-video
+  - https://fal.ai/models/minimax/h3/image-to-video
+  - https://replicate.com/collections/text-to-video
+  - https://docs.dev.runwayml.com/guides/models/
+
+notes: >
+  H3 (Runway id hailuo3, on the Runway API 2026-08-05) generates video and audio together.
+  Weights are on Hugging Face under the minimax-h3-community-license-agreement. H3 Max is a
+  post-trained variant (fal lists it as tuned for prompt adherence). The official guide defines
+  a structured prompt format; hosted endpoints rewrite plain prompts first
+  (prompt_expansion_mode, default "balanced"), so plain prose works there. Older Hailuo 2.3 /
+  02 / video-01 used [Pan left]-style bracket commands and are not covered here.
+match:
+  - "minimax/h3*"                # fal: minimax/h3/..., minimax/h3-max/..., minimax/h3-max-turbo/...; Replicate: minimax/h3-lite, minimax/h3-highspeed
+  - "hailuo3"                    # Runway API
+  - "h3_max"                     # Runway API
+  - "MiniMaxAI/MiniMax-H3*"      # Hugging Face weights (local)
+
+catalog:
+  fal:
+    - minimax/h3-max/text-to-video
+    - minimax/h3-max/image-to-video
+    - minimax/h3-max/reference-to-video
+    - minimax/h3-max-turbo/text-to-video
+    - minimax/h3/text-to-video
+    - minimax/h3/image-to-video
+  replicate:
+    - minimax/h3-lite
+    - minimax/h3-highspeed
+
+prompt:
+  style: structured
+  max_length: 50000              # fal schema limit
+  order:
+    - integrated_multimodal_description
+    - overall_soundscape
+    - non_diegetic_music
+  template: >
+    integrated_multimodal_description: [Shot 1] {style}, {shot size} of {subject} {action} in
+    {setting}. The camera {Push In} with {small|large} amplitude at {slow|fast} speed toward
+    {target}. (S1) {voice description} says <d>[English] {line}.</d> At 00:03.500, the camera
+    cuts to [Shot 2] ...
+    overall_soundscape: {ambience, SFX, non-verbal sound, or N/A}
+    non_diegetic_music: {score only, or N/A}
+  negative: unsupported          # runs at cfg 1 with no negative branch
+  weights: none
+  text_in_image: >
+    Write the exact sign text in quotes inside the shot description, e.g. A red neon sign
+    reading "OPEN".
+  tips:
+    - Write in English as one block covering shots, camera and audio together.
+    - "Start with [Shot 1] (it begins at 0.00 s, no timestamp); later shots open with a single cut time \"At MM:SS.mmm\" (e.g. At 00:03.500), increasing and inside the clip length."
+    - "Write cuts as actions (\"the camera cuts to\"); name dissolves, fades or wipes when you want them."
+    - If only distance or slight angle changes, move the camera inside one shot instead of cutting.
+    - "Camera: motion type, then optional amplitude (small/large) and speed (slow/fast); omit both for medium range and normal pace. Zoom changes focal length; Push/Pull moves the camera."
+    - Framing (medium shot, wide shot) is written in the shot text; the camera vocabulary has no angle or distance values.
+    - "Give every voice a speaker ID like (S1), kept across shots; (S1,S2) for simultaneous speech. Put lines in <d>[Language] exact words.</d> with ID, action and delivery outside the tags."
+    - On a speaker's first appearance describe the voice (type, age, gender, on/off-screen, pitch, timbre, rate, accent).
+    - "Use <cutoff> for a line that breaks off, [unclear] for uncertain words; for voiceover say the lips stay closed."
+    - Fill overall_soundscape and non_diegetic_music explicitly (or N/A); vague audio fields invite unwanted speech.
+    - "Image-to-video starts with an alignment line, e.g. For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced."
+    - "Reference mode labels inputs <Picture N>, <Subject N>, <Audio N> and marks retention (fully_copy, partially_copy, reference, weak_reference)."
+  avoid:
+    - Ban lists; they tend to add the banned concepts. State what should appear instead.
+    - Ellipses, repeated punctuation and emoji inside dialogue; they hurt intelligibility.
+    - Time ranges like [5s-8s]; the format only accepts single cut times.
+    - Dialogue inside the audio fields; it belongs in the shots.
+    - Re-rendering a good take at a new size; canvas changes alter dialogue timing, so upscale instead.
+  vocabulary:
+    camera: [Zoom In, Zoom Out, Push In, Pull Out, Pan Left, Pan Right, Truck Left, Truck Right, Tilt Up, Tilt Down, Pedestal Up, Pedestal Down, Arc Shot, Tracking Shot, Static Shot, POV, Roll Clockwise, Roll Counterclockwise, Shake Slightly, Shake Strongly]
+    modifiers: [small amplitude, large amplitude, slow speed, fast speed]
+    audio: ["(S1)", "<d>[English] ...</d>", "<cutoff>", "[unclear]", "<scenetrans>", overall_soundscape, non_diegetic_music]
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio, values: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], default: "16:9" }
+  duration: { how: param, name: duration, default: 5 }   # seconds, up to 15 (local: length in frames at 24 fps, 17k+5, default 124)
+  resolution: { how: param, name: resolution, values: ["480P", "768P", "2K", "4K"] }  # H3; 480P/768P native, 2K/4K upscaled. H3 Max: 480P, 768P (default), 1080P
+  seed: { how: param, name: seed }
+  prompt_expansion: { how: param, name: prompt_expansion_mode, default: balanced }   # disabled | fast (H3) | balanced | quality
+  start_frame: { how: param, name: image_url }
+  end_frame: { how: param, name: end_image_url }         # may be given alone (end-only keyframe)
+  audio_track: { how: param, name: target_audio_url }    # replaces the soundtrack with a given clip
+  negative_prompt: { how: unsupported }
+
+video:
+  durations: [5, 10, 15]          # any length up to 15 s on fal
+  fps: 24
+  audio: prompted
+  camera_control: prompt
+  structure: >
+    [Shot 1] then "At MM:SS.mmm, the camera cuts to..." for each new shot. Each camera move is
+    an action sentence with type, amplitude and speed. Audio is split: dialogue inline in shots
+    with (S1) <d>[Language] ...</d>; ambience/SFX in overall_soundscape; score in non_diegetic_music.
+  references: >
+    First frame, last frame, or both (FL2VA); each mode starts with its own alignment line in the
+    native format. Reference-to-video (R2V) takes pictures, subjects and audio with retention
+    levels. Native 16:9 canvas is 1344x768; dimensions are multiples of 32.
+
+strengths:
+  - Joint video and audio with speaker-tagged, lip-synced dialogue
+  - Explicit cut timing and camera amplitude/speed control
+  - Open weights alongside hosted endpoints
+weaknesses:
+  - Multi-speaker prompts with audio references can give lines to the wrong speaker
+  - Changing canvas size changes speech timing for the same seed
+  - Larger canvases add render time without adding detail
+  - fal notes the base H3 endpoint is slower and weaker than H3 Max
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      integrated_multimodal_description: [Shot 1] Live-action, cinematic, a medium shot frames
+      a ginger tabby cat sitting on a wooden windowsill at sunset, tail flicking as it watches
+      swallows over the rooftops. The camera pushes in with small amplitude at slow speed
+      toward the cat's face. Warm golden backlight, dust drifting in the beam. The cat turns
+      its head and slowly blinks at the camera.
+      overall_soundscape: Soft purring, distant swallows, faint evening traffic.
+      non_diegetic_music: N/A
+    params: { duration: 5, aspect_ratio: "16:9", prompt_expansion_mode: disabled }
+  - simple: a commuter says she gets off at the next stop
+    prompt: >
+      integrated_multimodal_description: [Shot 1] Live-action, a medium close-up of a young
+      woman in a grey coat standing in a crowded subway car, holding a pole. Static Shot. (S1)
+      a woman in her twenties, on-screen, warm mid-pitch voice, relaxed pace, American accent,
+      glances at the man beside her and says <d>[English] I get off at the next station.</d>
+      At 00:03.000, the camera cuts to [Shot 2] a wide shot of the train pulling into a
+      brightly lit platform; the camera pans right with small amplitude at slow speed.
+      overall_soundscape: Train rumble, brakes squealing, a door chime.
+      non_diegetic_music: N/A
+    params: { duration: 6, prompt_expansion_mode: disabled }

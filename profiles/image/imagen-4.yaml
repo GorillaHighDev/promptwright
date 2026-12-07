@@ -1,0 +1,88 @@
+id: imagen-4
+name: Imagen 4 (Generate, Ultra, Fast)
+short: "Imagen 4"
+vendor: Google
+kind: image
+modes: [text-to-image]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/imagen/4-0-generate
+  - https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/img-gen-prompt-guide
+  - https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/use-prompt-rewriter
+  - https://docs.cloud.google.com/vertex-ai/generative-ai/docs/model-reference/imagen-api
+  - https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/omit-content-using-a-negative-prompt
+  - https://aistudio.google.com/docs/imagen
+
+# STATUS (2026-12-06): legacy. Shut down in the Gemini API; deprecated on Vertex AI with a
+# "migrate before June 30, 2026" notice and gemini-2.5-flash-image named as replacement.
+# Kept for existing deployments. For new work use gemini-image.yaml.
+match:
+  - "imagen-4.0-*"
+  - "vertex:imagen-4.0-*"
+  - "google/imagen-4*"
+  - "fal-ai/imagen4*"
+
+catalog: {}
+  # none: Imagen 4 is not listed on fal or Replicate and is shut down in the Gemini API
+
+prompt:
+  style: natural
+  order:
+    - style
+    - subject
+    - context
+    - lighting
+    - camera
+    - quality
+  template: >
+    A {style/medium} of {subject} {in context/background}, {lighting}, {camera proximity/lens}, {quality modifiers}.
+  # negative: sources conflict - the model page lists negative prompting as supported, while the
+  # API reference says negativePrompt is not supported from imagen-3.0-generate-002 onward.
+  weights: none
+  text_in_image: >
+    Keep text to 25 characters or fewer and at most two or three short phrases. Name a general
+    font style and a size (small, medium, large); exact fonts and exact placement are not
+    reliable, so regenerate until it is right.
+  tips:
+    - Prompts need not be long; build from subject + context/background + style, then add one detail at a time ("A park in spring next to a lake" -> "... at golden hour" -> "... with red wildflowers").
+    - Name the medium up front (photograph, charcoal drawing, pastel painting, isometric 3D, art deco poster).
+    - "Photo modifiers it understands: proximity (close-up, zoomed out), position (aerial photo, from below), lighting (natural, dramatic, warm, cold), settings (motion blur, soft focus, bokeh), lens (35mm, 50mm, fisheye, wide angle, macro lens), film (black and white photo, polaroid portrait)."
+    - "Match lens to subject: portraits 24-35mm with depth of field; food/insects/plants macro 60-105mm; sports/wildlife telephoto 100-400mm, fast shutter; landscapes wide-angle 10-24mm, long exposure."
+    - "Quality modifiers do help here (unlike most newer models): \"4K\", \"HDR\", \"Studio Photo\" for photos, \"by a professional\", \"detailed\" for art."
+    - Use "made of" / "in the shape of" for material and shape play ("a duffle bag made of cheese").
+    - Use "in the style of" with an art movement (impressionism, renaissance painting, pop art).
+    - The prompt rewriter (enhancePrompt) is on by default; turn it off when you need the seed to reproduce an image, since enhancement makes the seed ineffective.
+    - With Imagen 4 Fast, complex prompts plus enhancement can give unwanted results; simplify or disable enhancement.
+  avoid:
+    - Writing "no" or "don't" in the prompt; describe what should be there.
+    - More than three text phrases or long sentences of text in the image.
+    - Expecting exact font replication.
+
+params:
+  aspect_ratio: { how: param, name: aspectRatio, default: "1:1", values: ["1:1", "3:4", "4:3", "9:16", "16:9"] }
+  resolution: { how: param, name: sampleImageSize, values: ["1K", "2K"] }   # 2K on Generate and Ultra; Fast 1K only
+  num_images: { how: param, name: sampleCount, default: 4 }   # 1-4
+  prompt_expansion: { how: param, name: enhancePrompt, default: true }
+  person_generation: { how: param, name: personGeneration }
+  seed: { how: param, name: seed }   # ignored while enhancePrompt is on
+
+strengths:
+  - Clean photographic results from short prompts
+  - Responds to classic photography and art-medium vocabulary
+weaknesses:
+  - Deprecated; may be unavailable on your platform
+  - Short text only (about 25 characters)
+  - No image editing or reference images in this profile
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A photograph of a ginger tabby cat sitting on a wooden windowsill looking out at a city
+      skyline at sunset, warm golden-hour light, close-up, 50mm, soft focus background, 4K HDR.
+    params: { aspectRatio: "4:3" }
+  - simple: a sign for a lemonade stand
+    prompt: >
+      A hand-painted wooden lemonade stand sign that reads "LEMONADE 50c" in large, playful
+      brush lettering, bright summer afternoon, natural lighting, close-up photo.
+    params: { aspectRatio: "16:9" }

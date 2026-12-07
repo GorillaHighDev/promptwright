@@ -1,0 +1,43 @@
+id: generic-video
+name: Any video model (generic)
+short: "Video model"
+vendor: various
+kind: video
+modes: [text-to-video, image-to-video]
+verified: false
+last_checked: 2026-12-06
+notes: >
+  Used when no specific profile matches the model. The platform's live parameter
+  schema (when the connector can read it) decides the settings.
+match: []
+
+prompt:
+  style: natural
+  max_length: 1500
+  order: [subject, action, setting, camera, style, lighting, audio]
+  negative: param
+  weights: none
+  tips:
+    - Describe one main action that fits the clip length; short clips cannot hold a story.
+    - Describe camera movement separately from subject movement ("The camera slowly pushes in while she turns her head").
+    - Use standard camera terms - static shot, pan left, tilt up, dolly in, tracking shot, orbit, handheld, crane up.
+    - State the pace of motion (slowly, suddenly) and where things end up.
+    - For image-to-video, describe only the motion and change; the image already fixes the look.
+  avoid:
+    - Several unrelated actions or scene cuts in one short clip.
+    - Re-describing the whole look of a supplied start image.
+    - Fast, complex motion of hands and crowds; most models break it.
+  vocabulary:
+    camera: [static shot, slow pan left, slow pan right, tilt up, tilt down, dolly in, dolly out, tracking shot, orbit, handheld, crane up, aerial drone shot, close-up, wide shot]
+
+params:
+  aspect_ratio: { how: param, name: aspect_ratio }
+  seed: { how: param, name: seed }
+
+video:
+  audio: none
+  camera_control: prompt
+  structure: One shot, one main action, camera move stated separately.
+
+strengths: []
+weaknesses: []

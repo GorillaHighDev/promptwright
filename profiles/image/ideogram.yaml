@@ -1,0 +1,113 @@
+id: ideogram
+name: Ideogram 4.6 (also 4.5, 4.0)
+short: "Ideogram"
+vendor: Ideogram
+kind: image
+modes: [text-to-image, image-edit]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://ideogram.ai/blog/ideogram-4-json-prompting/
+  - https://docs.ideogram.ai/using-ideogram/generation-settings
+  - https://runware.ai/docs/models/ideogram-4-6/guides
+  - https://runware.ai/docs/models/ideogram-4-6/guides/prompting
+  - https://fal.ai/models/ideogram/v4.6
+  - https://fal.ai/models/ideogram/v4.6/edit
+  - https://wavespeed.ai/models/ideogram-ai/ideogram-v4.6
+  - https://www.usagepricing.com/blueprint/activity/ideogram-2026-12-01-ideogram-46-api-launch
+
+# 4.6 released 2026-11-19. Ideogram 4 was trained on structured JSON captions; plain text
+# is expanded into that JSON by Magic Prompt. The JSON schema below is documented for 4.0;
+# 4.6 accepts plain text up to 10,000 characters (JSON support on 4.6 not confirmed).
+# Ideogram 3 (negative_prompt, style_type, rendering_speed params) is prompted differently.
+match:
+  - "ideogram/v4*"
+  - "ideogram/v4.6*"
+  - "fal-ai/ideogram/v4*"
+  - "ideogram-ai/ideogram-v4*"
+  - "ideogram:ideogram-v4*"
+  - "ideogram-ai/ideogram-4-*"
+
+catalog:
+  fal:
+    - ideogram/v4.6
+    - ideogram/v4.6/edit
+  replicate:
+    - ideogram-ai/ideogram-4-6
+    - ideogram-ai/ideogram-4-6-precise-edit
+
+prompt:
+  style: natural        # structured JSON on 4.0 for exact layout/colors
+  max_length: 10000
+  order:
+    - format
+    - subject
+    - setting
+    - composition
+    - light
+    - camera
+  template: >
+    {format/use, e.g. Vertical event poster for ...}: {subject}, {setting}, {where the subject
+    sits and what fills the empty area}, {light}, with the title "{TEXT}" in {type style} at
+    {position}. {camera line}.
+  weights: none
+  text_in_image: >
+    The model's core strength. Quote exact copy, give each string a type style, size role
+    (title, subtitle, small label) and position. Keep each quoted string to about 5-7 words;
+    split longer copy into several strings. Spell small numbers in labels as words.
+  tips:
+    - Lead with the format and use ("Ultra-wide website banner photograph for a bakery:", "Vertical event poster for a jazz night:"), then subject, setting, composition, light, camera last.
+    - Say where the subject sits in the frame and describe the empty area (e.g. "empty warm gray backdrop on the right" for copy space).
+    - Name the frame format in the prompt as well as setting the size.
+    - Magic Prompt (enable_prompt_expansion) fills gaps on short prompts and may add elements, pick one of two options you hedged between, and drop render details like bokeh unless named; turn it off for a finished brief or exact text and colors.
+    - Use hex codes for brand colors (uppercase #RRGGBB) and include background and shadow tones in the palette, not only the main color.
+    - "4.0 JSON prompt: {high_level_description (<50 words, subject first), style_description {aesthetics, lighting, photo|art_style, medium: photograph|illustration|graphic_design, color_palette: [up to 16 hex]}, compositional_deconstruction {background, elements: [{type: obj|text, text, desc, bbox: [y_min, x_min, y_max, x_max] 0-1000}]}}."
+    - In JSON keep 5 or fewer elements, put ground/floor in background (not elements), and leave margin around bboxes.
+    - Draft composition and wording on a cheap quality tier, but judge the final layout on the tier you will ship; each tier composes differently.
+    - Settle the prompt at about 2K, then render the final size; 4K is generated detail, not an upscale.
+    - Use background transparent for stickers, logos and cut-out assets.
+    - "Edits: up to 4 reference images; number them and say which attribute comes from which. Magic Prompt cannot be combined with reference images."
+  avoid:
+    - Long sentences inside one quoted string; accuracy drops past about 7 words.
+    - Lowercase or shorthand hex codes (#f00) in JSON.
+    - Leaving key render details implicit when Magic Prompt is on; it may drop them.
+    - Hedged prompts ("red or blue"); expansion picks one for you.
+
+params:
+  size: { how: param, name: image_size, default: auto }   # multiples of 32, 256-4096 per side, ratio 1:6 to 6:1
+  quality: { how: param, name: quality, default: medium, values: ["very_low", "low", "medium", "high"] }
+  prompt_expansion: { how: param, name: enable_prompt_expansion, default: true }   # Ideogram: magic prompt auto/on/off
+  background: { how: param, name: background, values: ["transparent", "opaque"] }
+  seed: { how: param, name: seed }
+  num_images: { how: param, name: num_images, default: 1 }   # up to 8
+  reference_images: { how: param, name: image_urls }   # edit endpoint, up to 4
+
+strengths:
+  - Best-in-class text and typography (posters, logos, packaging, dense layouts)
+  - Exact brand colors from hex codes
+  - Native output to 4096x4096 and wide ratios to 6:1
+  - Transparent backgrounds
+weaknesses:
+  - Magic Prompt can add or change details on short prompts
+  - Long quoted strings lose accuracy
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      Horizontal lifestyle photograph: a ginger tabby cat sitting on a wooden windowsill on
+      the left third of the frame, looking out at a city skyline at sunset, warm golden light
+      through the glass, the right side of the window filled with soft orange sky. 50mm lens,
+      shallow depth of field.
+    params: { image_size: landscape_4_3 }
+  - simple: poster for a jazz night called Blue Hour, Friday 9pm
+    prompt: >
+      Vertical event poster for a jazz night: a saxophone player in silhouette under a single
+      spotlight on a deep navy #0B1B3F background. At the top, the title "BLUE HOUR" in tall
+      white condensed capitals. At the bottom, small light-blue #8FB8FF sans-serif text
+      "FRIDAY NINE PM". Large empty dark space between title and figure.
+    params: { image_size: { width: 2304, height: 4096 }, quality: high, enable_prompt_expansion: false }
+  - simple: sticker of a happy avocado
+    prompt: >
+      Die-cut sticker illustration of a smiling cartoon avocado waving, thick white outline,
+      flat bright greens #3E7B27 and #A8D672, brown pit, centered on its own.
+    params: { image_size: square_hd, background: transparent }

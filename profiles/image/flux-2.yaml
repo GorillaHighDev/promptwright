@@ -1,0 +1,127 @@
+id: flux-2
+name: FLUX.2 ([max], [pro], [flex], [dev], [klein])
+short: "FLUX.2"
+vendor: Black Forest Labs
+kind: image
+modes: [text-to-image, image-edit]
+verified: false
+last_checked: 2026-12-06
+sources:
+  - https://docs.bfl.ai/guides/prompting_guide_flux2
+  - https://docs.bfl.ai/guides/prompting_unified_reference.md
+  - https://docs.bfl.ai/guides/usecases_t2i_json_prompting
+  - https://docs.bfl.ml/guides/usecases_t2i_hex_color_prompting.md
+  - https://fal.ai/models/fal-ai/flux-2-pro
+  - https://fal.ai/models/fal-ai/flux-2-pro/edit
+  - https://fal.ai/models/fal-ai/flux-2
+  - https://fal.ai/models/fal-ai/flux-2-flex
+  - https://fal.ai/models/fal-ai/flux-2-max
+  - https://fal.ai/models/fal-ai/flux-2/klein/9b
+  - https://replicate.com/black-forest-labs
+
+# Superseded at the top end by FLUX 3 Image (see flux-3-image.yaml), but still widely
+# hosted and the open-weight [dev]/[klein] models run locally.
+match:
+  - "fal-ai/flux-2*"
+  - "fal-ai/flux-2/*"
+  - "black-forest-labs/flux-2-*"
+  - "bfl:flux-2-*"
+  - "comfyui:flux2*"
+  - "comfyui:flux-2*"
+
+catalog:
+  fal:
+    - fal-ai/flux-2-pro
+    - fal-ai/flux-2-pro/edit
+    - fal-ai/flux-2-max
+    - fal-ai/flux-2-flex
+    - fal-ai/flux-2
+    - fal-ai/flux-2/klein/9b
+  replicate:
+    - black-forest-labs/flux-2-pro
+    - black-forest-labs/flux-2-max
+    - black-forest-labs/flux-2-flex
+    - black-forest-labs/flux-2-dev
+    - black-forest-labs/flux-2-klein-9b
+
+prompt:
+  style: natural          # JSON (structured) is also accepted equally well
+  order:
+    - subject
+    - action
+    - style
+    - context
+    - lighting
+    - camera
+  template: >
+    {subject} {action}, {style}. {context/setting}. {lighting}. Shot on {camera} {lens}, {aperture}.
+  negative: unsupported
+  weights: none
+  text_in_image: >
+    Put the exact words in quotation marks, say where they sit relative to other elements, the
+    typography style (serif, industrial lettering, handwritten script) and size (large headline,
+    small body copy). For brand text add a hex code: "The logo text 'ACME' in color #FF5733".
+    Front-load text descriptions and keep the text short.
+  tips:
+    - Word order matters; the model pays more attention to what comes first. Put main subject, key action and critical style before secondary detail.
+    - 30-80 words suits most images; 10-30 for quick concepts; 80+ only for complex scenes.
+    - Name a real camera and lens for photorealism ("Shot on Hasselblad X2D, 80mm lens, f/2.8", "Fujifilm X-T5, 35mm f/1.4") instead of "professional photo".
+    - "Film and era looks respond to named stocks and periods: \"Kodak Portra 400\", \"2000s digicam style\", \"80s vintage photo\", \"flash photography\"."
+    - Hex colors work when introduced with the word "color" or "hex" and tied to a specific object ("an apple in color #0047AB").
+    - "For multi-subject or automated prompts, a JSON prompt works as well as prose. Fields: scene, subjects[{description, position, action}], style, color_palette, lighting, mood, background, composition, camera{angle, lens, depth_of_field}."
+    - "Multi-reference edits: state each image's role (\"subject from image 1, style from image 2, background from image 3\"). [max]/[pro]/[flex] take up to 8 refs, [klein] up to 4, [dev] about 6."
+    - Prompt in the language of the culture you depict for more authentic local detail; English is otherwise most precise.
+    - For comic panels or sequences, repeat the full character description in every prompt.
+    - "[klein] gets no prompt upsampling: write flowing prose, describe the light source, its direction and softness, and close with \"Style: ... Mood: ...\"."
+    - "[pro]/[max] on the BFL API accept prompt_upsampling for quick iterations from a bare idea."
+  avoid:
+    - Negative phrasing; there is no negative prompt. Write "sharp focus throughout" not "no blur", describe an empty street rather than "no people".
+    - Hex codes with no object ("use #FF0000 somewhere"); they apply inconsistently.
+    - Keyword lists on [klein]; it renders exactly what you write.
+    - Long text strings; short quoted text renders more reliably.
+  vocabulary:
+    camera: ["Shot on Hasselblad X2D, 80mm lens, f/2.8", "Canon 5D Mark IV, 24-70mm at 35mm", "Fujifilm X-T5, 35mm f/1.4", shallow depth of field, close up photo]
+    lighting: [golden hour, flash photography, soft focus, warm color cast]
+    style: [Kodak Portra 400, analog film, film grain, 2000s digicam style, 80s vintage photo]
+
+params:
+  size: { how: param, name: image_size, default: landscape_4_3, values: ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"] }
+    # or {width, height}; multiples of 16, 64x64 up to 4MP (BFL), 2MP recommended
+  seed: { how: param, name: seed }
+  steps: { how: param, name: num_inference_steps, default: 28 }   # [dev]/[flex]; [klein] distilled 4 (4-8); [pro]/[max] none
+  guidance: { how: param, name: guidance_scale, default: 2.5 }    # [dev] on fal; [flex] default 3.5; [pro]/[max] none
+  reference_images: { how: param, name: image_urls }               # BFL API: input_image, input_image_2 ... input_image_8
+  prompt_expansion: { how: param, name: enable_prompt_expansion, default: false }   # BFL API: prompt_upsampling
+  safety_tolerance: { how: param, name: safety_tolerance, default: 2 }
+  output_format: { how: param, name: output_format }
+
+strengths:
+  - Photorealism driven by camera, lens and film-stock vocabulary
+  - Typography and exact brand colors via hex codes
+  - Multi-reference editing (up to 8 images on [pro]/[max]/[flex])
+  - Open weights for [dev] and [klein] (local and LoRA use)
+weaknesses:
+  - No negative prompt
+  - "[klein] is small and literal: weak prompts give weak images"
+  - "[pro] API caps input plus output at 9MP, so more references means lower output size"
+
+examples:
+  - simple: a cat on a windowsill at sunset
+    prompt: >
+      A ginger tabby cat sitting on a wooden windowsill, gazing out at a city skyline at sunset,
+      warm orange light through the glass rimming its fur, quiet apartment interior in soft
+      shadow behind. Shot on Fujifilm X-T5, 35mm f/1.4, shallow depth of field, Kodak Portra 400.
+    params: { image_size: landscape_4_3 }
+  - simple: coffee shop logo sign that says Ember
+    prompt: >
+      A hand-painted wooden sign above a small coffee shop door. The text 'EMBER' appears as a
+      large serif headline in color #C2410C, with a small flame icon above it. Morning light,
+      brick wall, sharp focus throughout.
+    params: { image_size: landscape_16_9 }
+  - simple: a lighthouse in a storm (klein)
+    prompt: >
+      A white lighthouse stands on black rocks as a storm rolls in from the sea. Huge waves
+      break against its base and throw spray across the lamp room. The only light is the
+      lighthouse beam cutting left through heavy rain, with a cold blue glow from low clouds.
+      Style: cinematic photograph. Mood: tense and isolated.
+    params: { image_size: landscape_16_9, num_inference_steps: 4 }
