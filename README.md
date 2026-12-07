@@ -1,6 +1,6 @@
 # promptwright
 
-[![Test](https://github.com/GorillaHighDev/promptwright/actions/workflows/test.yml/badge.svg)](https://github.com/GorillaHighDev/promptwright/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node 22+](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)
+[![Test](https://github.com/GorillaHighDev/promptwright/actions/workflows/test.yml/badge.svg)](https://github.com/GorillaHighDev/promptwright/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node 22+](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg) [![npm](https://img.shields.io/npm/v/promptwright.svg)](https://www.npmjs.com/package/promptwright) [![GorillaHighDev/promptwright MCP server](https://glama.ai/mcp/servers/GorillaHighDev/promptwright/badges/score.svg)](https://glama.ai/mcp/servers/GorillaHighDev/promptwright)
 
 **Say what you want. promptwright writes the prompt each image or video generator actually understands, generates it, checks the result, and fixes the prompt until it matches.**
 
