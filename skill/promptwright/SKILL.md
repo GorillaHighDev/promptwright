@@ -38,7 +38,7 @@ language model configured.
 
 ## Without the MCP server
 
-Run the CLI with `promptwright`:
+Run the CLI with `npx -y promptwright` (or `promptwright` if installed globally):
 
 - `promptwright targets` - what can be used now
 - `promptwright translate "<request>" --to <target>` - prompt only

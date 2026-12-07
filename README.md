@@ -17,10 +17,10 @@ Every generator reads prompts differently. FLUX wants descriptive sentences with
 
 ## Quick start
 
-Requires Node.js 22 or newer. Install it once from GitHub:
+Requires Node.js 22 or newer. Install it once:
 
 ```bash
-npm install -g github:GorillaHighDev/promptwright
+npm install -g promptwright
 ```
 
 Then:
@@ -126,9 +126,9 @@ promptwright setup       # prints the config for each agent
 
 | Agent | Add it |
 |---|---|
-| Claude Code | `claude mcp add promptwright -- promptwright mcp` |
-| Codex | `~/.codex/config.toml`: `[mcp_servers.promptwright]` `command = "promptwright"` `args = ["mcp"]` |
-| Cursor, Gemini CLI, Claude Desktop, others | `{"mcpServers": {"promptwright": {"command": "promptwright", "args": ["mcp"]}}}` in that client's MCP config |
+| Claude Code | `claude mcp add promptwright -- npx -y promptwright mcp` |
+| Codex | `~/.codex/config.toml`: `[mcp_servers.promptwright]` `command = "npx"` `args = ["-y", "promptwright", "mcp"]` |
+| Cursor, Gemini CLI, Claude Desktop, others | `{"mcpServers": {"promptwright": {"command": "npx", "args": ["-y", "promptwright", "mcp"]}}}` in that client's MCP config |
 
 Then ask your agent for an image or video in plain words. For agents that use Agent Skills, also copy [`skill/promptwright`](skill/promptwright) into the agent's skills folder: it tells the agent when and how to use the tools.
 

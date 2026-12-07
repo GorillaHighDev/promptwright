@@ -46,12 +46,12 @@ function openBrowser(url) {
 }
 
 const SETUP = {
-  'claude-code': 'claude mcp add promptwright -- promptwright mcp',
-  codex: '# ~/.codex/config.toml\n[mcp_servers.promptwright]\ncommand = "promptwright"\nargs = ["mcp"]',
-  'gemini-cli': '// ~/.gemini/settings.json\n{ "mcpServers": { "promptwright": { "command": "promptwright", "args": ["mcp"] } } }',
-  cursor: '// ~/.cursor/mcp.json\n{ "mcpServers": { "promptwright": { "command": "promptwright", "args": ["mcp"] } } }',
-  'claude-desktop': '// claude_desktop_config.json\n{ "mcpServers": { "promptwright": { "command": "promptwright", "args": ["mcp"] } } }',
-  other: 'Any MCP client: command "promptwright", args ["mcp"] (stdio).',
+  'claude-code': 'claude mcp add promptwright -- npx -y promptwright mcp',
+  codex: '# ~/.codex/config.toml\n[mcp_servers.promptwright]\ncommand = "npx"\nargs = ["-y", "promptwright", "mcp"]',
+  'gemini-cli': '// ~/.gemini/settings.json\n{ "mcpServers": { "promptwright": { "command": "npx", "args": ["-y", "promptwright", "mcp"] } } }',
+  cursor: '// ~/.cursor/mcp.json\n{ "mcpServers": { "promptwright": { "command": "npx", "args": ["-y", "promptwright", "mcp"] } } }',
+  'claude-desktop': '// claude_desktop_config.json\n{ "mcpServers": { "promptwright": { "command": "npx", "args": ["-y", "promptwright", "mcp"] } } }',
+  other: 'Any MCP client: command "npx", args ["-y", "promptwright", "mcp"] (stdio).',
 };
 
 export async function main(argv = process.argv.slice(2)) {
