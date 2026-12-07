@@ -18,10 +18,24 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # The registry checks the npm package, so skip (without failing) until this version is on npm.
+      - name: Check the npm package exists
+        id: npm
+        run: |
+          version=$(jq -r .version package.json)
+          if npm view "promptwright@$version" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::promptwright@$version is not on npm yet; skipping the MCP Registry. Run this workflow again after npm publish."
+          fi
+
       - name: Install cosign
+        if: steps.npm.outputs.published == 'true'
         uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
 
       - name: Download and verify mcp-publisher
+        if: steps.npm.outputs.published == 'true'
         run: |
           set -euo pipefail
           archive="mcp-publisher_linux_amd64.tar.gz"
@@ -37,7 +51,9 @@ jobs:
           rm -f "$archive" "$archive.sigstore.json"
 
       - name: Authenticate to MCP Registry
+        if: steps.npm.outputs.published == 'true'
         run: ./mcp-publisher login github-oidc
 
       - name: Publish server to MCP Registry
+        if: steps.npm.outputs.published == 'true'
         run: ./mcp-publisher publish
