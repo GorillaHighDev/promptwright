@@ -15,7 +15,7 @@ Every generator reads prompts differently. FLUX wants descriptive sentences with
 
 ## Quick start
 
-Requires Node.js 20 or newer. Install it once from GitHub:
+Requires Node.js 22 or newer. Install it once from GitHub:
 
 ```bash
 npm install -g github:GorillaHighDev/promptwright
