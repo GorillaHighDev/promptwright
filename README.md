@@ -1,5 +1,7 @@
 # promptwright
 
+[![Test](https://github.com/GorillaHighDev/promptwright/actions/workflows/test.yml/badge.svg)](https://github.com/GorillaHighDev/promptwright/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node 22+](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)
+
 **Say what you want. promptwright writes the prompt each image or video generator actually understands, generates it, checks the result, and fixes the prompt until it matches.**
 
 Every generator reads prompts differently. FLUX wants descriptive sentences with the subject first; SDXL fine-tunes want comma-separated tags with `(weights:1.2)` and a negative prompt; Midjourney wants `--ar` and `--stylize` flags; Veo wants camera moves, timing and quoted dialogue for its audio; Kling wants one main action per shot. promptwright keeps a profile for each one and translates your plain request into its language.
@@ -11,7 +13,7 @@ Every generator reads prompts differently. FLUX wants descriptive sentences with
 - **Learns your taste**: a thumbs up or down with a note becomes a lesson for that generator, used on every later request.
 - **Copy-only mode** for generators without an API (Midjourney, web-only tools): you get the prompt and settings to paste.
 
-![promptwright: a plain request on the left becomes a detailed prompt for Nano Banana 2.1; on the right, the generated bakery sign, checked and scored 9/10](docs/screenshot.png)
+![promptwright: a plain request on the left becomes a detailed prompt for Nano Banana 2.1; on the right, the generated bakery sign, checked and scored 9/10](https://raw.githubusercontent.com/GorillaHighDev/promptwright/main/docs/screenshot.png)
 
 ## Quick start
 
@@ -112,7 +114,7 @@ Settings: `{"duration":10,"aspect_ratio":"16:9","resolution":"1080p"}`
 
 </details>
 
-<img src="docs/examples/lighthouse.gif" width="480" alt="A lighthouse on rocks in a storm, waves breaking, the camera slowly pushing in">
+<img src="https://raw.githubusercontent.com/GorillaHighDev/promptwright/main/docs/examples/lighthouse.gif" width="480" alt="A lighthouse on rocks in a storm, waves breaking, the camera slowly pushing in">
 
 The same request on Gemini Omni. The first clip scored 7/10 (the rocks changed shape between frames), so promptwright rewrote the prompt and the second clip scored 8/10.
 
