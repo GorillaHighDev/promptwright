@@ -1,6 +1,6 @@
 {
   "name": "promptwright",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turns a simple request into the right prompt for any image or video generator, adapting to each model's own prompt structure. Works inside any agent (MCP + Agent Skill), from the command line, or in a local web UI.",
   "mcpName": "io.github.GorillaHighDev/promptwright",
   "author": "GorillaHighDev",
